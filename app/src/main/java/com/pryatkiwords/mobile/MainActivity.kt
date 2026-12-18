@@ -192,7 +192,6 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex) ?: return
@@ -202,8 +201,38 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     val selectedWord = selected.joinToString("") { level.letters[it] }
     val progress = if (level.words.isEmpty()) 0f else game.found.size.toFloat() / level.words.size
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val wheelRadius = if (level.letters.size <= 4) 84.dp else if (level.letters.size <= 5) 92.dp else 100.dp
-    val letterRadiusPx = with(density) { 38.dp.toPx() }
+    val hitRadius = with(density) { 58.dp.toPx() }
+    val wheelSize = 250.dp
+    val wheelCenter = 125.dp
+    val wheelRadius = 85.dp
+
+    fun nearestLetter(point: Offset, width: Float, height: Float): Int? {
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = width * .34f
+        var bestIndex: Int? = null
+        var bestDistance = Float.MAX_VALUE
+        shuffled.forEachIndexed { slot, actualIndex ->
+            val angle = -Math.PI / 2.0 + 2.0 * Math.PI * slot / shuffled.size
+            val x = cx + kotlin.math.cos(angle).toFloat() * radius
+            val y = cy + kotlin.math.sin(angle).toFloat() * radius
+            val distance = (point - Offset(x, y)).getDistance()
+            if (distance < bestDistance) {
+                bestDistance = distance
+                bestIndex = actualIndex
+            }
+        }
+        return bestIndex.takeIf { bestDistance <= hitRadius }
+    }
+
+    fun submitSelection() {
+        if (selected.isEmpty()) return
+        val result = GameEngine.submit(catalog, game, selectedWord)
+        if (result.kind != "error") onUpdate(result.state)
+        notify(result.message)
+        selected = emptyList()
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = Lilac, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
@@ -227,23 +256,28 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 Text("${crossword.rows} × ${crossword.cols}", color = TextMuted, fontSize = 9.sp)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val cellSize = 29.dp
-                val boardWidth = cellSize * crossword.cols
-                val boardHeight = cellSize * crossword.rows
-                Column(Modifier.width(boardWidth).height(boardHeight), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    repeat(crossword.rows) { row ->
+                val rows = crossword.rows.coerceAtLeast(1)
+                val cols = crossword.cols.coerceAtLeast(1)
+                val cellSize = minOf(29.dp, maxWidth / cols, maxHeight / rows)
+                Column(Modifier.width(cellSize * cols).height(cellSize * rows), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(rows) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            repeat(crossword.cols) { col ->
+                            repeat(cols) { col ->
                                 val key = (row + crossword.minRow) to (col + crossword.minCol)
                                 val letter = crossword.cells[key]
-                                val revealed = letter != null && crossword.placements.any { p ->
-                                    p.word in game.found && (0 until p.word.length).any { i ->
-                                        (if (p.vertical) p.row + i else p.row) == key.first &&
-                                            (if (p.vertical) p.col else p.col + i) == key.second
+                                val revealed = letter != null && crossword.placements.any { placement ->
+                                    placement.word in game.found && (0 until placement.word.length).any { i ->
+                                        (if (placement.vertical) placement.row + i else placement.row) == key.first &&
+                                            (if (placement.vertical) placement.col else placement.col + i) == key.second
                                     }
                                 }
-                                Box(Modifier.size(cellSize).clip(RoundedCornerShape(6.dp)).background(if (letter == null) Color.Transparent else if (revealed) Color(0xFF278F98) else Color(0xFF211E3D)).border(if (letter == null) 0.dp else 1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                                    if (revealed && letter != null) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                                Box(
+                                    Modifier.size(cellSize).clip(RoundedCornerShape(5.dp))
+                                        .background(if (letter == null) Color.Transparent else if (revealed) Color(0xFF278F98) else Color(0xFF211E3D))
+                                        .border(if (letter == null) 0.dp else 1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(5.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (revealed && letter != null) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
                                 }
                             }
                         }
@@ -251,15 +285,95 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 }
             }
             if (game.levelCompleted) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0)))).clickable {
-                    onUpdate(GameEngine.nextLevel(catalog, game)); selected = emptyList(); shuffled = level.letters.indices.toList().shuffled()
-                }.padding(14.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0))))
+                        .clickable {
+                            onUpdate(GameEngine.nextLevel(catalog, game))
+                            selected = emptyList()
+                            shuffled = catalog.levels.getOrNull(game.levelIndex + 1)?.letters?.indices?.toList()?.shuffled() ?: emptyList()
+                        }.padding(14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text("УРОВЕНЬ ПРОЙДЕН • СЛЕДУЮЩИЙ  →", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
                 }
             }
         }
         GlassCard {
-            Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 23.sp, fontWeight = FontWe
+            Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Box(
+                Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier.size(wheelSize).pointerInput(level.letters, shuffled, game.levelIndex) {
+                        detectDragGestures(
+                            onDragStart = { point ->
+                                nearestLetter(point, size.width.toFloat(), size.height.toFloat())?.let { index ->
+                                    if (index !in selected) selected = selected + index
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                nearestLetter(change.position, size.width.toFloat(), size.height.toFloat())?.let { index ->
+                                    if (selected.lastOrNull() != index) {
+                                        selected = if (selected.size >= 2 && selected[selected.lastIndex - 1] == index) selected.dropLast(1)
+                                        else if (index !in selected) selected + index else selected
+                                    }
+                                }
+                                change.consume()
+                            },
+                            onDragEnd = { submitSelection() },
+                            onDragCancel = { selected = emptyList() }
+                        )
+                    },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val points = selected.mapNotNull { actual ->
+                            val slot = shuffled.indexOf(actual)
+                            if (slot < 0) null else {
+                                val angle = -Math.PI / 2.0 + 2.0 * Math.PI * slot / shuffled.size
+                                Offset(size.width / 2f + kotlin.math.cos(angle).toFloat() * size.width * .34f,
+                                    size.height / 2f + kotlin.math.sin(angle).toFloat() * size.height * .34f)
+                            }
+                        }
+                        points.zipWithNext().forEach { (a, b) ->
+                            drawLine(Aqua.copy(alpha = .85f), a, b, strokeWidth = 9.dp.toPx())
+                        }
+                    }
+                    shuffled.forEachIndexed { slot, actualIndex ->
+                        val angle = -Math.PI / 2.0 + 2.0 * Math.PI * slot / shuffled.size
+                        val x = wheelCenter + wheelRadius * kotlin.math.cos(angle).toFloat() - 24.dp
+                        val y = wheelCenter + wheelRadius * kotlin.math.sin(angle).toFloat() - 24.dp
+                        val active = actualIndex in selected
+                        Box(
+                            Modifier.offset(x = x, y = y).size(48.dp)
+                                .shadow(if (active) 12.dp else 5.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(if (active) Brush.linearGradient(listOf(Aqua, Purple)) else Brush.linearGradient(listOf(Color(0xFF393064), Color(0xFF211D43))))
+                                .border(1.5.dp, if (active) Color.White else Lilac.copy(.35f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(level.letters[actualIndex], color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { selected = emptyList() }, modifier = Modifier.weight(1f)) { Text("СБРОС", fontSize = 10.sp) }
+                OutlinedButton(onClick = { shuffled = shuffled.shuffled(); selected = emptyList() }, modifier = Modifier.weight(1f)) { Text("ПЕРЕМЕШАТЬ", fontSize = 10.sp) }
+                Button(onClick = {
+                    val result = GameEngine.useHint(catalog, game)
+                    if (result.kind == "hint") onUpdate(result.state)
+                    notify(result.message)
+                }, modifier = Modifier.weight(1f)) { Text("💡 ${game.hints}", fontSize = 10.sp) }
+            }
+        }
+        if (game.foundBonus.isNotEmpty()) {
+            Text("БОНУСЫ: ${game.foundBonus.joinToString(" • ")}", color = Gold, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
 
 @Composable
 private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, onBack: () -> Unit) {
