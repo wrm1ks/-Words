@@ -165,7 +165,7 @@ object GameStorage {
 
     fun export(state: GameState): String = toJson(state).toString(2)
 
-    fun import(context: Context, raw: String, catalog: GameCatalog): GameState {
+    fun importSave(context: Context, raw: String, catalog: GameCatalog): GameState {
         val json = JSONObject(raw)
         val state = fromJson(json).let { candidate ->
             val idx = candidate.levelIndex.coerceIn(0, catalog.levels.lastIndex)
