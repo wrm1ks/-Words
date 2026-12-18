@@ -576,7 +576,7 @@ body.event-sparkle #bgLayer::after{content:'✦  ·   ✧     ·  ✦       ·  
 .frame-preview[data-frame-effect="stardust"]{animation:profileStardust 3.2s ease-in-out infinite}
 .frame-preview[data-frame-effect="emerald"]{animation:profileEmerald 2.5s ease-in-out infinite}
 .frame-preview[data-frame-effect="royalblue"]{animation:profileRoyal 2s ease-in-out infinite}
-.frame-preview .frame-particles{inset:-8px;z-index:3}
+.frame-preview .frame-particles{inset:-13px;z-index:4}
 .frame-preview .frame-particle{font-size:var(--ps)}
 
 .frame-particle{position:absolute;left:var(--px);top:var(--py);font-size:var(--ps);line-height:1;color:var(--pc);opacity:0;text-shadow:0 0 9px currentColor,0 0 15px currentColor;filter:drop-shadow(0 0 3px currentColor);animation:frameParticleFloat var(--pd) ease-in-out var(--delay) infinite}
@@ -586,7 +586,7 @@ body.event-sparkle #bgLayer::after{content:'✦  ·   ✧     ·  ✦       ·  
 [data-frame-effect="stardust"] .frame-particle{--pc:#fde68a}
 [data-frame-effect="emerald"] .frame-particle{--pc:#86efac}
 [data-frame-effect="royalblue"] .frame-particle{--pc:#93c5fd}
-@keyframes frameParticleFloat{0%{opacity:0;transform:translate3d(0,9px,0) scale(.45) rotate(0)}18%{opacity:.95}72%{opacity:.8}100%{opacity:0;transform:translate3d(var(--drift),-24px,0) scale(1.05) rotate(150deg)}}
+@keyframes frameParticleFloat{0%{opacity:.72;transform:translate3d(0,7px,0) scale(.75) rotate(0)}12%{opacity:1}82%{opacity:.9}100%{opacity:.72;transform:translate3d(var(--drift),-18px,0) scale(1.12) rotate(150deg)}}
 @media(prefers-reduced-motion:reduce){.frame-particle{animation-duration:6s!important}}\n#playerXPPanel .xp-head:after{content:attr(data-pet);font-size:19px;margin-left:6px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35))}
 @media(max-width:370px){.adventure-shortcuts{gap:6px}.adventure-shortcut{min-height:85px;padding-left:3px;padding-right:3px}.adventure-shortcut b{font-size:10px}.adventure-world{grid-template-columns:46px 1fr auto;padding:10px}.world-art{width:44px;height:44px;font-size:25px}}
 
@@ -1548,8 +1548,8 @@ function syncFrameParticles(panel,effect){
  const glyphs=symbols[effect]||symbols.cosmic;
  for(let i=0;i<16;i++){
   const p=document.createElement('span');p.className='frame-particle';p.textContent=glyphs[i%glyphs.length];
-  p.style.setProperty('--px',(4+Math.random()*92)+'%');p.style.setProperty('--py',(12+Math.random()*78)+'%');
-  p.style.setProperty('--ps',(10+Math.random()*8)+'px');p.style.setProperty('--pd',(2+Math.random()*1.8)+'s');
+  p.style.setProperty('--px',(4+Math.random()*92)+'%');p.style.setProperty('--py',(5+Math.random()*90)+'%');
+  p.style.setProperty('--ps',(13+Math.random()*9)+'px');p.style.setProperty('--pd',(2+Math.random()*1.8)+'s');
   p.style.setProperty('--delay',(-Math.random()*4.5)+'s');p.style.setProperty('--drift',(-12+Math.random()*24)+'px');
   if(effect==='prism')p.style.setProperty('--particle-color',['#67e8f9','#f0abfc','#c4b5fd','#f9a8d4'][i%4]);
   layer.appendChild(p);
