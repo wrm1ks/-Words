@@ -1293,7 +1293,6 @@ function renderAdventureMap(){
  if(tx)tx.textContent=done>=WORD_LEVELS.length?'🏆 Все '+WORD_LEVELS.length+' уровней пройдены!':unlocked+' из '+WORLD_LIST.length+' миров открыто · '+done+' из '+WORD_LEVELS.length+' уровней пройдено';
  if(fill)fill.style.width=(done/WORD_LEVELS.length*100)+'%';
 }
-function activeWorldLabel(w,current,maxUnlocked){if(current>=w.start&&current<=w.end)return'✨ Твой текущий мир';if(maxUnlocked<w.start)return'Скоро откроется';if(current>w.end)return'Мир позади · можно пересматривать';return'Путь впереди'}
 function openAdventureMap(){renderAdventureMap();openModal('adventureMapModal')}
 function checkCollectionCompletionRewards(){let changed=false;if(!state.petsCollectionRewardClaimed&&PET_LIST.every(p=>state.ownedPets.includes(p.id))){state.petsCollectionRewardClaimed=true;state.coins+=1500;state.totalCoinsEarned+=1500;changed=true;queuePopToast('🐾','Коллекция питомцев собрана!','Награда: +1500 монет')}if(!state.framesCollectionRewardClaimed&&FRAME_LIST.every(f=>state.ownedFrames.includes(f.id))){state.framesCollectionRewardClaimed=true;state.coins+=1000;state.totalCoinsEarned+=1000;changed=true;queuePopToast('🖼️','Коллекция рамок собрана!','Награда: +1000 монет')}if(changed)saveGameNow();return changed}
 function renderPets(){
