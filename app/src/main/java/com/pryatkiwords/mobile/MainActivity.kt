@@ -1,89 +1,112 @@
 package com.pryatkiwords.mobile
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE, ACHIEVEMENTS }
 
-private val Night = Color(0xFF090817)
-private val Panel = Color(0xFF17152B)
-private val PanelLight = Color(0xFF211D3D)
-private val Violet = Color(0xFF9B7BFF)
-private val Cyan = Color(0xFF64DDF5)
+private val Void = Color(0xFF080714)
+private val Deep = Color(0xFF111027)
+private val CardA = Color(0xFF1A1836)
+private val CardB = Color(0xFF24204A)
+private val Purple = Color(0xFF9A7BFF)
+private val Lilac = Color(0xFFC9B9FF)
+private val Aqua = Color(0xFF63E4E8)
 private val Gold = Color(0xFFFFD477)
-private val Muted = Color(0xFFAAA5C5)
+private val TextMuted = Color(0xFFAAA6C9)
+private val Pink = Color(0xFFFF83C5)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(9, 8, 23)
-        window.navigationBarColor = android.graphics.Color.rgb(9, 8, 23)
-        setContent { WordsMobileApp() }
+        window.statusBarColor = android.graphics.Color.rgb(8, 7, 20)
+        window.navigationBarColor = android.graphics.Color.rgb(8, 7, 20)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        val catalog = GameCatalog.load(this)
+        setContent { WordsApp(catalog) }
     }
 }
 
 @Composable
-private fun WordsMobileApp() {
+private fun WordsApp(catalog: GameCatalog) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var game by remember { mutableStateOf(GameStorage.load(context)) }
     var screen by remember { mutableStateOf(Screen.HOME) }
-    BackHandler(enabled = screen != Screen.HOME) {
-        screen = if (screen == Screen.PLAY) Screen.HOME else Screen.HOME
+    var toast by remember { mutableStateOf("") }
+    var showImportDialog by remember { mutableStateOf(false) }
+    fun update(next: GameState) { game = next; GameStorage.save(context, next) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(GameStorage.export(game)) } }.onSuccess { toast = "Сохранение экспортировано" }.onFailure { toast = "Не удалось сохранить файл" }
     }
-
-    MaterialTheme {
-        Surface(color = Night) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF171333), Night, Color(0xFF0D1729))))
-            ) {
-                Column(Modifier.fillMaxSize()) {
-                    AnimatedContent(
-                        targetState = screen,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "screen"
-                    ) { target ->
-                        when (target) {
-                            Screen.HOME -> HomeScreen(
-                                onPlay = { screen = Screen.PLAY },
-                                onCollection = { screen = Screen.COLLECTION },
-                                onShop = { screen = Screen.SHOP },
-                                onProfile = { screen = Screen.PROFILE }
-                            )
-                            Screen.PLAY -> PlayScreen(onBack = { screen = Screen.HOME })
-                            Screen.COLLECTION -> CollectionScreen(onBack = { screen = Screen.HOME })
-                            Screen.SHOP -> ShopScreen(onBack = { screen = Screen.HOME })
-                            Screen.PROFILE -> ProfileScreen(onBack = { screen = Screen.HOME })
-                        }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Файл не прочитан") }
+            .onSuccess { raw -> runCatching { update(GameStorage.import(context, raw, catalog)); toast = "Прогресс перенесён!" }.onFailure { toast = "Файл сохранения не распознан" } }
+            .onFailure { toast = "Не удалось открыть файл" }
+    }
+    BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Aqua, background = Void, surface = CardA, onSurface = Color.White)) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF17143B), Void, Color(0xFF091D2A))))) {
+            Column(Modifier.fillMaxSize()) {
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = .985f, animationSpec = tween(220))) togetherWith fadeOut(tween(150)) },
+                    label = "navigation"
+                ) { target ->
+                    when (target) {
+                        Screen.HOME -> HomeScreen(catalog, game, { screen = Screen.PLAY }, { screen = Screen.COLLECTION }, { screen = Screen.SHOP }, { screen = Screen.PROFILE }, { screen = Screen.ACHIEVEMENTS })
+                        Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
+                        Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
+                        Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                     }
-                    if (screen != Screen.PLAY) {
-                        BottomBar(screen, onSelect = { screen = it })
-                    }
+                }
+                if (screen != Screen.PLAY) BottomBar(screen) { screen = it }
+            }
+            if (toast.isNotBlank()) {
+                LaunchedEffect(toast) { kotlinx.coroutines.delay(1900); toast = "" }
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp).clip(CircleShape).background(CardB).border(1.dp, Purple.copy(alpha = .5f), CircleShape).padding(horizontal = 18.dp, vertical = 11.dp)) {
+                    Text(toast, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
@@ -91,99 +114,168 @@ private fun WordsMobileApp() {
 }
 
 @Composable
-private fun HomeScreen(
-    onPlay: () -> Unit,
-    onCollection: () -> Unit,
-    onShop: () -> Unit,
-    onProfile: () -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit) {
+    val level = catalog.levels.getOrNull(game.levelIndex)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("ПРЯТКИ", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("WORDS  •  MOBILE", color = Violet, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                    Text("ПРЯТКИ", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    Text("W O R D S   •   M O B I L E", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("🪙  2 450", color = Gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("ТВОИ МОНЕТЫ", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text("🪙  ${game.coins}", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Text("МОНЕТЫ", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
             }
         }
         item {
-            Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF44327D), Color(0xFF25204B), Color(0xFF15364C))))
-                    .border(1.dp, Color(0x667F70D8), RoundedCornerShape(26.dp))
-                    .padding(20.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xFF6549B8), Color(0xFF332B72), Color(0xFF14516A)))).border(1.dp, Lilac.copy(.35f), RoundedCornerShape(30.dp)).padding(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("ТВОЙ ПРОГРЕСС", color = Color(0xFFC9BFFF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                            Text("Уровень 42", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Искатель слов", color = Color(0xFFD8D2F5), fontSize = 13.sp)
+                            Text("ТВОЯ ВСЕЛЕННАЯ СЛОВ", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Text("Уровень ${game.levelIndex + 1}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
+                            Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
                         }
-                        Box(
-                            Modifier.size(82.dp).clip(CircleShape)
-                                .background(Brush.radialGradient(listOf(Color(0xFFBCA8FF), Color(0xFF684CC0), Color(0xFF30265D))))
-                                .border(2.dp, Color(0x99D7CBFF), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) { Text("🦊", fontSize = 42.sp) }
+                        Box(Modifier.size(86.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))).border(2.dp, Color.White.copy(.5f), CircleShape), contentAlignment = Alignment.Center) {
+                            Text(catalog.pets.firstOrNull { it.id == game.selectedPet }?.emoji ?: "🦊", fontSize = 43.sp)
+                        }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Опыт до следующего уровня", color = Color(0xFFC8C2E8), fontSize = 11.sp)
-                        Text("740 / 1 000 XP", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("ОПЫТ ИГРОКА", color = Lilac, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${game.levelXp} / 100 XP", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
-                    Box(Modifier.fillMaxWidth().height(9.dp).clip(CircleShape).background(Color(0x55302B55))) {
-                        Box(Modifier.fillMaxWidth(.74f).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Violet, Cyan))))
+                    ProgressBar(game.levelXp / 100f, Aqua)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MiniStat("🏆", "${game.totalLevels}", "УРОВНЕЙ")
+                        MiniStat("🔤", "${game.totalWords}", "СЛОВ")
+                        MiniStat("💎", "${game.totalBonus}", "БОНУСОВ")
                     }
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("ПРОДОЛЖИ ПРИКЛЮЧЕНИЕ", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF8764F5), Color(0xFF5B48B8))))
-                        .clickable(onClick = onPlay).padding(horizontal = 20.dp, vertical = 18.dp)
-                ) {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Eyebrow("ПРОДОЛЖИТЬ ПРИКЛЮЧЕНИЕ")
+                Box(Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(23.dp)).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF9A70FF), Color(0xFF6151D7), Color(0xFF397EAC)))).clickable(onClick = onPlay).padding(horizontal = 20.dp, vertical = 19.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("ИГРАТЬ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                            Text("Вернуться к словам", color = Color(0xFFE5DFFF), fontSize = 12.sp)
+                            Text("ИГРАТЬ", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("Собери слова из букв", color = Color.White.copy(.8f), fontSize = 12.sp)
                         }
-                        Text("➜", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Light)
+                        Text("✦", color = Gold, fontSize = 34.sp)
                     }
                 }
             }
         }
         item {
-            Text("ТВОЙ МИР", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Eyebrow("ТВОИ ВОЗМОЖНОСТИ")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureCard("🐾", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
-                FeatureCard("✨", "Магазин", "Новые эффекты", Modifier.weight(1f), onShop)
+                FeatureTile("🐾", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
+                FeatureTile("✨", "Магазин", "Редкие предметы", Modifier.weight(1f), onShop)
             }
         }
         item {
-            Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                    .background(Panel).border(1.dp, Color(0x443F88A8), RoundedCornerShape(20.dp))
-                    .clickable(onClick = onProfile).padding(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🏆", fontSize = 27.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Личный профиль", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Достижения, рекорды и статистика", color = Muted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FeatureTile("🏆", "Достижения", "${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
+                FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
+            }
+        }
+        item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+    }
+}
+
+@Composable
+private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
+    val level = catalog.levels.getOrNull(game.levelIndex) ?: return
+    var selected by remember(game.levelIndex) { mutableStateOf(emptyList<Int>()) }
+    var shuffled by remember(game.levelIndex) { mutableStateOf(level.letters.indices.toList()) }
+    var currentToast by remember { mutableStateOf("") }
+    val selectedWord = selected.joinToString("") { level.letters[it] }
+    val progress = if (level.words.isEmpty()) 0f else game.found.size.toFloat() / level.words.size
+    Column(Modifier.fillMaxSize().padding(horizontal = 17.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", color = Lilac, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text("ГЛАВА ${game.levelIndex + 1}", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("Собери слова", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+            CoinPill(game.coins)
+        }
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("НАЙДЕНО СЛОВ", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("${game.found.size} / ${level.words.size}", color = Aqua, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            ProgressBar(progress, Aqua)
+            Text("Бонусных слов: ${game.foundBonus.size}", color = Gold, fontSize = 11.sp)
+        }
+        GlassCard(Modifier.weight(1f)) {
+            Text("КРОССВОРД", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(level.words) { word ->
+                    val found = word in game.found
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (found) Color(0x332D9E91) else Color(0x22110E29)).padding(horizontal = 12.dp, vertical = 9.dp)) {
+                        Text(if (found) "✦" else "○", color = if (found) Aqua else TextMuted, fontSize = 13.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(if (found) word else "• ".repeat(word.length).trim(), color = if (found) Color.White else TextMuted.copy(.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Spacer(Modifier.weight(1f))
+                        if (found) Text("+10 XP", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text("›", color = Violet, fontSize = 28.sp)
+                }
+            }
+            if (game.levelCompleted) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0)))).clickable { onUpdate(GameEngine.nextLevel(catalog, game)); selected = emptyList() }.padding(15.dp), contentAlignment = Alignment.Center) {
+                    Text("УРОВЕНЬ ПРОЙДЕН • СЛЕДУЮЩИЙ  →", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                }
+            }
+        }
+        GlassCard {
+            Text("ТВОИ БУКВЫ", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text(selectedWord.ifBlank { "СОБЕРИ СЛОВО" }, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                shuffled.forEach { index ->
+                    val used = index in selected
+                    Box(Modifier.padding(3.dp).size(if (level.letters.size > 9) 39.dp else 47.dp).shadow(if (used) 0.dp else 7.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(if (used) Color(0xFF302B4B) else Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFF4A78BA)))).border(1.dp, Color.White.copy(if (used) .05f else .24f), RoundedCornerShape(14.dp)).clickable(enabled = !used && !game.levelCompleted) { selected = selected + index }.wrapContentSize(Alignment.Center), contentAlignment = Alignment.Center) {
+                        Text(level.letters[index], color = if (used) TextMuted else Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallAction("↶", "Сброс", Modifier.weight(1f)) { selected = emptyList() }
+                SmallAction("⇄", "Микс", Modifier.weight(1f)) { shuffled = shuffled.shuffled() }
+                SmallAction("💡", "Подсказка", Modifier.weight(1.2f)) {
+                    val result = GameEngine.useHint(catalog, game)
+                    onUpdate(result.state); notify(result.message)
+                }
+            }
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Purple, Color(0xFF5C65D8)))).clickable(enabled = selected.isNotEmpty() && !game.levelCompleted) {
+                val result = GameEngine.submit(catalog, game, selectedWord)
+                onUpdate(result.state); notify(result.message); selected = emptyList()
+            }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                Text("ПРОВЕРИТЬ СЛОВО", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            }
+            Text("Подсказок: ${game.hints}  •  Бонусные слова дают монеты", color = TextMuted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        PageHeader("ТВОЯ КОЛЛЕКЦИЯ", "Питомцы и рамки", onBack)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            item { Eyebrow("ПИТОМЦЫ • ${game.ownedPets.size} / ${catalog.pets.size}") }
+            items(catalog.pets) { pet ->
+                CollectionItem(pet.emoji, pet.name, pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet) {
+                    if (pet.id in game.ownedPets) onUpdate(game.copy(selectedPet = if (game.selectedPet == pet.id) "" else pet.id))
+                }
+            }
+            item { Spacer(Modifier.height(8.dp)); Eyebrow("РАМКИ • ${game.ownedFrames.size} / ${catalog.frames.size}") }
+            items(catalog.frames) { frame ->
+                CollectionItem(frame.emoji, frame.name, "Косметическое оформление профиля", frame.id in game.ownedFrames, frame.id == game.selectedFrame) {
+                    if (frame.id in game.ownedFrames) onUpdate(game.copy(selectedFrame = if (game.selectedFrame == frame.id) "" else frame.id))
                 }
             }
         }
@@ -191,71 +283,77 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun FeatureCard(emoji: String, title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(Panel)
-            .border(1.dp, Color(0x553D3769), RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick).padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(emoji, fontSize = 27.sp)
-        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun PlayScreen(onBack: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Text("‹  НАЗАД", color = Violet, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
-        Text("ИГРОВОЙ ЭКРАН", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text("Нативная версия", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Box(
-            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp))
-                .background(Panel).border(1.dp, Color(0x554F477D), RoundedCornerShape(24.dp)).padding(20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("🧩", fontSize = 54.sp)
-                Text("Перенос игрового движка", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Сейчас создаётся нативный интерфейс. Следующим этапом перенесём уровни, слова, подсказки, бонусы и сохранения из браузерной версии.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        PageHeader("МАГАЗИН", "Открой новых спутников и эффекты", onBack)
+        CoinPill(game.coins)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp)) {
+            item { Eyebrow("ПИТОМЦЫ • 1 500 МОНЕТ") }
+            items(catalog.pets) { pet ->
+                val owned = pet.id in game.ownedPets
+                ShopItem(pet.emoji, pet.name, pet.desc, 1500, owned, game.coins >= 1500) {
+                    if (!owned && game.coins >= 1500) { onUpdate(game.copy(coins = game.coins - 1500, ownedPets = game.ownedPets + pet.id)); notify("${pet.name} теперь твой!") }
+                    else if (!owned) notify("Не хватает монет")
+                }
+            }
+            item { Spacer(Modifier.height(8.dp)); Eyebrow("РАМКИ И ЭФФЕКТЫ") }
+            items(catalog.frames) { frame ->
+                val owned = frame.id in game.ownedFrames
+                val price = frame.price.coerceAtLeast(1000)
+                ShopItem(frame.emoji, frame.name, if (frame.shopOnly) "Редкая рамка с эффектом" else "Косметическая рамка", price, owned, game.coins >= price) {
+                    if (!owned && game.coins >= price) { onUpdate(game.copy(coins = game.coins - price, ownedFrames = game.ownedFrames + frame.id)); notify("${frame.name} куплена!") }
+                    else if (!owned) notify("Не хватает монет")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CollectionScreen(onBack: () -> Unit) {
-    SimpleSection("КОЛЛЕКЦИЯ", "Питомцы, рамки и эффекты будут перенесены из текущей игры без потери их идентификаторов.", "🐉", onBack)
+private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack)
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(76.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))).border(2.dp, Lilac, CircleShape), contentAlignment = Alignment.Center) {
+                    Text(catalog.pets.firstOrNull { it.id == game.selectedPet }?.emoji ?: "🦊", fontSize = 37.sp)
+                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(game.playerName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text("${rankName(game.playerLevel)} • уровень ${game.playerLevel}", color = Aqua, fontSize = 11.sp)
+                    Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniStat("🔤", "${game.totalWords}", "СЛОВ")
+            MiniStat("🏁", "${game.totalLevels}", "УРОВНЕЙ")
+            MiniStat("🪙", "${game.totalCoinsEarned}", "ЗАРАБОТАНО")
+        }
+        ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements)
+        ActionRow("📤", "Экспорт сохранения", "Сохранить прогресс в JSON", onExport)
+        ActionRow("📥", "Импорт сохранения", "Перенести сохранение браузерной версии", onImport)
+        Text("Импорт не удаляет исходное сохранение в браузере.", color = TextMuted, fontSize = 10.sp)
+    }
 }
 
 @Composable
-private fun ShopScreen(onBack: () -> Unit) {
-    SimpleSection("МАГАЗИН", "Нативные карточки предметов, предпросмотр анимаций и покупки за игровые монеты.", "✨", onBack)
-}
-
-@Composable
-private fun ProfileScreen(onBack: () -> Unit) {
-    SimpleSection("ПРОФИЛЬ", "Достижения, личные рекорды, статистика, уровень и серия ежедневной игры.", "🏆", onBack)
-}
-
-@Composable
-private fun SimpleSection(title: String, description: String, emoji: String, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("‹  НАЗАД", color = Violet, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
-        Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Box(
-            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp))
-                .background(Panel).border(1.dp, Color(0x554F477D), RoundedCornerShape(24.dp)).padding(22.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(emoji, fontSize = 54.sp)
-                Text("Раздел готовится", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                Text(description, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+private fun AchievementsScreen(catalog: GameCatalog, game: GameState, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        PageHeader("ДОСТИЖЕНИЯ", "${game.achievements.size} / ${catalog.achievements.size} открыто", onBack)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            items(catalog.achievements) { a ->
+                val unlocked = a.id in game.achievements
+                GlassCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(a.icon, fontSize = 27.sp)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(a.title, color = if (unlocked) Gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(a.desc, color = TextMuted, fontSize = 10.sp)
+                        }
+                        Text(if (unlocked) "✓" else "🔒", color = if (unlocked) Aqua else TextMuted, fontSize = 18.sp)
+                    }
+                }
             }
         }
     }
@@ -263,25 +361,75 @@ private fun SimpleSection(title: String, description: String, emoji: String, onB
 
 @Composable
 private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Color(0xEE100E20)).padding(horizontal = 10.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        NavItem("⌂", "Главная", current == Screen.HOME) { onSelect(Screen.HOME) }
-        NavItem("🐾", "Коллекция", current == Screen.COLLECTION) { onSelect(Screen.COLLECTION) }
-        NavItem("✦", "Магазин", current == Screen.SHOP) { onSelect(Screen.SHOP) }
-        NavItem("♙", "Профиль", current == Screen.PROFILE) { onSelect(Screen.PROFILE) }
+    Row(Modifier.fillMaxWidth().background(Color(0xF5111027)).border(1.dp, Color.White.copy(.05f)).padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        NavButton("⌂", "Главная", current == Screen.HOME) { onSelect(Screen.HOME) }
+        NavButton("🐾", "Коллекция", current == Screen.COLLECTION) { onSelect(Screen.COLLECTION) }
+        NavButton("✦", "Магазин", current == Screen.SHOP) { onSelect(Screen.SHOP) }
+        NavButton("♙", "Профиль", current == Screen.PROFILE || current == Screen.ACHIEVEMENTS) { onSelect(Screen.PROFILE) }
     }
 }
-
-@Composable
-private fun NavItem(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(icon, color = if (selected) Violet else Muted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = if (selected) Color.White else Muted, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+@Composable private fun NavButton(icon: String, label: String, active: Boolean, click: () -> Unit) {
+    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = click).padding(horizontal = 14.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(icon, color = if (active) Aqua else TextMuted, fontSize = 19.sp)
+        Text(label, color = if (active) Color.White else TextMuted, fontSize = 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
     }
 }
+@Composable private fun PageHeader(title: String, subtitle: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", color = Lilac, fontSize = 31.sp, modifier = Modifier.clickable(onClick = onBack))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text(subtitle, color = TextMuted, fontSize = 10.sp)
+        }
+    }
+}
+@Composable private fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CardA, Color(0xFF15142D)))).border(1.dp, Color.White.copy(.075f), RoundedCornerShape(22.dp)).padding(15.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(11.dp), content = content)
+}
+@Composable private fun ProgressBar(value: Float, color: Color) {
+    val animated by animateFloatAsState(value.coerceIn(0f, 1f), tween(500, easing = FastOutSlowInEasing), label = "progress")
+    Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(.09f))) {
+        Box(Modifier.fillMaxWidth(animated).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(color, Purple))))
+    }
+}
+@Composable private fun Eyebrow(text: String) { Text(text, color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp) }
+@Composable private fun CoinPill(coins: Int) { Box(Modifier.clip(CircleShape).background(Color(0x332B2547)).border(1.dp, Gold.copy(.35f), CircleShape).padding(horizontal = 13.dp, vertical = 8.dp)) { Text("🪙 $coins", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) } }
+@Composable private fun MiniStat(icon: String, value: String, label: String) {
+    Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.055f)).padding(vertical = 10.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$icon  $value", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = TextMuted, fontSize = 8.sp, letterSpacing = .8.sp)
+    }
+}
+@Composable private fun FeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.18f), RoundedCornerShape(20.dp)).clickable(onClick = click).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(icon, fontSize = 25.sp); Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold); Text(sub, color = TextMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+@Composable private fun SmallAction(icon: String, label: String, modifier: Modifier, click: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.06f)).clickable(onClick = click).padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(icon, color = Lilac, fontSize = 17.sp); Text(label, color = TextMuted, fontSize = 9.sp)
+    }
+}
+@Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(if (selected) Color(0x443B3471) else CardA).border(1.dp, if (selected) Aqua.copy(.5f) else Color.White.copy(.05f), RoundedCornerShape(17.dp)).clickable(onClick = click).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 26.sp)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
+        Text(if (selected) "АКТИВЕН" else if (owned) "ВЫБРАТЬ" else "ЗАКРЫТО", color = if (selected) Aqua else TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+    }
+}
+@Composable private fun ShopItem(icon: String, title: String, desc: String, price: Int, owned: Boolean, affordable: Boolean, buy: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(CardA).border(1.dp, Color.White.copy(.055f), RoundedCornerShape(17.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 27.sp)
+        Column(Modifier.weight(1f).padding(start = 11.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
+        if (owned) Text("КУПЛЕНО", color = Aqua, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        else Button(onClick = buy, enabled = affordable, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple, disabledContainerColor = Color(0xFF39354E))) {
+            Text("🪙 $price", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+@Composable private fun ActionRow(icon: String, title: String, desc: String, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(CardA).clickable(onClick = click).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 23.sp); Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(desc, color = TextMuted, fontSize = 10.sp) }; Text("›", color = Purple, fontSize = 24.sp)
+    }
+}
+private fun rankName(level: Int) = when { level >= 51 -> "Легенда"; level >= 36 -> "Архивариус"; level >= 21 -> "Эрудит"; level >= 11 -> "Словесный мастер"; level >= 6 -> "Искатель"; else -> "Новичок" }

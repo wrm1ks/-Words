@@ -1,0 +1,218 @@
+package com.pryatkiwords.mobile
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class WordLevel(val letters: List<String>, val words: List<String>, val bonus: List<String>)
+data class Pet(val id: String, val emoji: String, val name: String, val desc: String)
+data class Frame(val id: String, val name: String, val emoji: String, val color: String, val price: Int, val shopOnly: Boolean)
+data class Achievement(val id: String, val icon: String, val title: String, val desc: String, val reward: Int)
+
+data class GameCatalog(
+    val levels: List<WordLevel>,
+    val pets: List<Pet>,
+    val frames: List<Frame>,
+    val achievements: List<Achievement>
+) {
+    companion object {
+        fun load(context: Context): GameCatalog {
+            val root = JSONObject(context.assets.open("catalog.json").bufferedReader().use { it.readText() })
+            val levels = root.getJSONArray("levels").objects().map { o ->
+                WordLevel(o.getJSONArray("letters").strings(), o.getJSONArray("words").strings(), o.optJSONArray("bonus")?.strings().orEmpty())
+            }
+            val pets = root.getJSONArray("pets").objects().map { Pet(it.getString("id"), it.getString("emoji"), it.getString("name"), it.getString("desc")) }
+            val frames = root.getJSONArray("frames").objects().map {
+                Frame(it.getString("id"), it.getString("name"), it.getString("emoji"), it.getString("color"), it.optInt("price", 1000), it.optBoolean("shopOnly", false))
+            }
+            val achievements = root.getJSONArray("achievements").objects().map {
+                Achievement(it.getString("id"), it.optString("icon", "🏆"), it.optString("title"), it.optString("desc"), it.optInt("reward"))
+            }
+            return GameCatalog(levels, pets, frames, achievements)
+        }
+        private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+        private fun JSONArray.strings() = (0 until length()).map { getString(it) }
+    }
+}
+
+data class GameState(
+    val levelIndex: Int = 0,
+    val coins: Int = 0,
+    val hints: Int = 3,
+    val xp: Int = 0,
+    val found: Set<String> = emptySet(),
+    val foundBonus: Set<String> = emptySet(),
+    val totalWords: Int = 0,
+    val totalBonus: Int = 0,
+    val totalLevels: Int = 0,
+    val totalCoinsEarned: Int = 0,
+    val ownedPets: Set<String> = emptySet(),
+    val ownedFrames: Set<String> = emptySet(),
+    val selectedPet: String = "",
+    val selectedFrame: String = "",
+    val achievements: Set<String> = emptySet(),
+    val playerName: String = "Игрок",
+    val levelCompleted: Boolean = false
+) {
+    val playerLevel: Int get() = xp / 100 + 1
+    val levelXp: Int get() = xp % 100
+}
+
+data class TurnResult(val state: GameState, val kind: String, val message: String, val reward: Int = 0)
+
+object GameEngine {
+    fun submit(catalog: GameCatalog, state: GameState, raw: String): TurnResult {
+        val word = raw.trim().uppercase()
+        if (word.length < 2) return TurnResult(state, "error", "Слишком короткое слово")
+        if (word in state.found || word in state.foundBonus) return TurnResult(state, "error", "Это слово уже найдено")
+        val level = catalog.levels.getOrNull(state.levelIndex) ?: return TurnResult(state, "error", "Все уровни пройдены!")
+        if (!canBuild(word, level.letters)) return TurnResult(state, "error", "В слове нет нужных букв")
+        return when {
+            word in level.words -> {
+                val found = state.found + word
+                val completed = found.size >= level.words.size
+                val next = state.copy(
+                    found = found,
+                    totalWords = state.totalWords + 1,
+                    xp = state.xp + 10,
+                    levelCompleted = completed,
+                    achievements = state.achievements + unlocked(state.totalWords + 1, state.totalLevels, state.totalBonus)
+                )
+                TurnResult(next, if (completed) "complete" else "correct", if (completed) "Уровень пройден!" else "Отлично! +10 XP")
+            }
+            word in level.bonus -> {
+                val petBonus = when (state.selectedPet) {
+                    "fox", "owl", "robot", "hamster" -> 1
+                    "axolotl", "panda", "kitsune", "starwhale", "cloudcat" -> 2
+                    "phoenix", "littlegriffin" -> 3
+                    else -> 0
+                }
+                val coins = 3 + petBonus
+                val next = state.copy(
+                    foundBonus = state.foundBonus + word,
+                    coins = state.coins + coins,
+                    xp = state.xp + 5,
+                    totalBonus = state.totalBonus + 1,
+                    totalCoinsEarned = state.totalCoinsEarned + coins,
+                    achievements = state.achievements + unlocked(state.totalWords, state.totalLevels, state.totalBonus + 1)
+                )
+                TurnResult(next, "bonus", "Бонусное слово! +$coins монет", coins)
+            }
+            else -> TurnResult(state, "error", "Такого слова нет в задании")
+        }
+    }
+
+    fun useHint(catalog: GameCatalog, state: GameState): TurnResult {
+        val level = catalog.levels.getOrNull(state.levelIndex) ?: return TurnResult(state, "error", "Нет доступных уровней")
+        val nextWord = level.words.firstOrNull { it !in state.found } ?: return TurnResult(state, "info", "Все слова уже открыты")
+        val next = if (state.hints > 0) state.copy(hints = state.hints - 1) else if (state.coins >= 5) state.copy(coins = state.coins - 5) else return TurnResult(state, "error", "Нужны подсказки или 5 монет")
+        return TurnResult(next, "hint", "Попробуй слово: $nextWord")
+    }
+
+    fun nextLevel(catalog: GameCatalog, state: GameState): GameState {
+        if (!state.levelCompleted) return state
+        val reward = 9
+        val nextIndex = (state.levelIndex + 1).coerceAtMost(catalog.levels.lastIndex)
+        return state.copy(
+            levelIndex = nextIndex,
+            coins = state.coins + reward,
+            totalCoinsEarned = state.totalCoinsEarned + reward,
+            totalLevels = state.totalLevels + 1,
+            found = emptySet(),
+            foundBonus = emptySet(),
+            levelCompleted = false,
+            achievements = state.achievements + unlocked(state.totalWords, state.totalLevels + 1, state.totalBonus)
+        )
+    }
+
+    fun canBuild(word: String, letters: List<String>): Boolean {
+        val pool = letters.groupingBy { it }.eachCount().toMutableMap()
+        for (c in word.map { it.toString() }) {
+            val count = pool[c] ?: 0
+            if (count <= 0) return false
+            pool[c] = count - 1
+        }
+        return true
+    }
+
+    private fun unlocked(words: Int, levels: Int, bonus: Int): Set<String> = buildSet {
+        if (words >= 1) add("first_word")
+        if (words >= 10) add("words_10")
+        if (words >= 50) add("words_50")
+        if (words >= 200) add("words_200")
+        if (words >= 500) add("words_500")
+        if (levels >= 1) add("level_1")
+        if (levels >= 5) add("level_5")
+        if (levels >= 10) add("level_10")
+        if (levels >= 25) add("level_25")
+        if (bonus >= 10) add("bonus_10")
+        if (bonus >= 50) add("bonus_50")
+    }
+}
+
+object GameStorage {
+    private const val PREFS = "pryatki_words_native"
+    private const val KEY = "game_state_v1"
+
+    fun load(context: Context): GameState {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return GameState()
+        return runCatching { fromJson(JSONObject(raw)) }.getOrDefault(GameState())
+    }
+
+    fun save(context: Context, state: GameState) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, toJson(state).toString()).apply()
+    }
+
+    fun export(state: GameState): String = toJson(state).toString(2)
+
+    fun import(context: Context, raw: String, catalog: GameCatalog): GameState {
+        val json = JSONObject(raw)
+        val state = fromJson(json).let { candidate ->
+            val idx = candidate.levelIndex.coerceIn(0, catalog.levels.lastIndex)
+            val level = catalog.levels[idx]
+            candidate.copy(
+                levelIndex = idx,
+                found = candidate.found.intersect(level.words.toSet()),
+                foundBonus = candidate.foundBonus.intersect(level.bonus.toSet()),
+                ownedPets = candidate.ownedPets.intersect(catalog.pets.map { it.id }.toSet()),
+                ownedFrames = candidate.ownedFrames.intersect(catalog.frames.map { it.id }.toSet()),
+                selectedPet = candidate.selectedPet.takeIf { it in candidate.ownedPets }.orEmpty(),
+                selectedFrame = candidate.selectedFrame.takeIf { it in candidate.ownedFrames }.orEmpty()
+            )
+        }
+        save(context, state)
+        return state
+    }
+
+    private fun toJson(s: GameState) = JSONObject().apply {
+        put("version", 1); put("levelIndex", s.levelIndex); put("coins", s.coins); put("hints", s.hints); put("playerXP", s.xp)
+        put("found", JSONArray(s.found.toList())); put("foundBonus", JSONArray(s.foundBonus.toList()))
+        put("totalWordsFound", s.totalWords); put("totalBonusWords", s.totalBonus); put("totalLevelsCompleted", s.totalLevels)
+        put("totalCoinsEarned", s.totalCoinsEarned); put("ownedPets", JSONArray(s.ownedPets.toList())); put("ownedFrames", JSONArray(s.ownedFrames.toList()))
+        put("selectedPet", s.selectedPet); put("selectedFrame", s.selectedFrame); put("achievements", JSONArray(s.achievements.toList()))
+        put("playerName", s.playerName); put("levelCompleted", s.levelCompleted)
+    }
+
+    private fun fromJson(o: JSONObject): GameState {
+        fun set(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }.toSet() } ?: emptySet()
+        return GameState(
+            levelIndex = o.optInt("levelIndex", 0).coerceAtLeast(0),
+            coins = o.optInt("coins", 0).coerceAtLeast(0),
+            hints = o.optInt("hints", 3).coerceAtLeast(0),
+            xp = o.optInt("playerXP", o.optInt("xp", 0)).coerceAtLeast(0),
+            found = set("found"),
+            foundBonus = set("foundBonus"),
+            totalWords = o.optInt("totalWordsFound", 0).coerceAtLeast(0),
+            totalBonus = o.optInt("totalBonusWords", 0).coerceAtLeast(0),
+            totalLevels = o.optInt("totalLevelsCompleted", 0).coerceAtLeast(0),
+            totalCoinsEarned = o.optInt("totalCoinsEarned", 0).coerceAtLeast(0),
+            ownedPets = set("ownedPets"),
+            ownedFrames = set("ownedFrames"),
+            selectedPet = o.optString("selectedPet", ""),
+            selectedFrame = o.optString("selectedFrame", ""),
+            achievements = set("achievements"),
+            playerName = o.optString("playerName", "Игрок").ifBlank { "Игрок" },
+            levelCompleted = o.optBoolean("levelCompleted", false)
+        )
+    }
+}
