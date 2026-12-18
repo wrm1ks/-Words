@@ -392,7 +392,7 @@ private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (G
             }
             item { Spacer(Modifier.height(8.dp)); Eyebrow("РАМКИ • ${game.ownedFrames.size} / ${catalog.frames.size}") }
             items(catalog.frames) { frame ->
-                CollectionItem(frame.emoji, frame.name, "Косметическое оформление профиля", frame.id in game.ownedFrames, frame.id == game.selectedFrame) {
+                CollectionItem(frame.emoji, frame.name, "Косметическое оформление профиля", frame.id in game.ownedFrames, frame.id == game.selectedFrame, frameId = frame.id) {
                     if (frame.id in game.ownedFrames) onUpdate(game.copy(selectedFrame = if (game.selectedFrame == frame.id) "" else frame.id))
                 }
             }
@@ -418,7 +418,7 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             items(catalog.frames) { frame ->
                 val owned = frame.id in game.ownedFrames
                 val price = frame.price.coerceAtLeast(1000)
-                ShopItem(frame.emoji, frame.name, if (frame.shopOnly) "Редкая рамка с эффектом" else "Косметическая рамка", price, owned, game.coins >= price) {
+                ShopItem(frame.emoji, frame.name, if (frame.shopOnly) "Рамка с визуальным эффектом" else "Косметическая рамка", price, owned, game.coins >= price, frameId = frame.id) {
                     if (!owned && game.coins >= price) { onUpdate(game.copy(coins = game.coins - price, ownedFrames = game.ownedFrames + frame.id)); notify("${frame.name} куплена!") }
                     else if (!owned) notify("Не хватает монет")
                 }
@@ -528,16 +528,16 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
         Text(icon, color = Lilac, fontSize = 17.sp); Text(label, color = TextMuted, fontSize = 9.sp)
     }
 }
-@Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, petId: String? = null, click: () -> Unit) {
+@Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, petId: String? = null, frameId: String? = null, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(if (selected) Color(0x443B3471) else CardA).border(1.dp, if (selected) Aqua.copy(.5f) else Color.White.copy(.05f), RoundedCornerShape(17.dp)).clickable(onClick = click).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (petId != null) PetArtwork(petId, size = 58.dp) else Text(icon, fontSize = 26.sp)
+        if (petId != null) PetArtwork(petId, size = 58.dp) else if (frameId != null) FrameArtwork(frameId, size = 58.dp) else Text(icon, fontSize = 26.sp)
         Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         Text(if (selected) "АКТИВЕН" else if (owned) "ВЫБРАТЬ" else "ЗАКРЫТО", color = if (selected) Aqua else TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
     }
 }
-@Composable private fun ShopItem(icon: String, title: String, desc: String, price: Int, owned: Boolean, affordable: Boolean, petId: String? = null, buy: () -> Unit) {
+@Composable private fun ShopItem(icon: String, title: String, desc: String, price: Int, owned: Boolean, affordable: Boolean, petId: String? = null, frameId: String? = null, buy: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(CardA).border(1.dp, Color.White.copy(.055f), RoundedCornerShape(17.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (petId != null) PetArtwork(petId, size = 58.dp) else Text(icon, fontSize = 27.sp)
+        if (petId != null) PetArtwork(petId, size = 58.dp) else if (frameId != null) FrameArtwork(frameId, size = 58.dp) else Text(icon, fontSize = 27.sp)
         Column(Modifier.weight(1f).padding(start = 11.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         if (owned) Text("КУПЛЕНО", color = Aqua, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         else Button(onClick = buy, enabled = affordable, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple, disabledContainerColor = Color(0xFF39354E))) {
