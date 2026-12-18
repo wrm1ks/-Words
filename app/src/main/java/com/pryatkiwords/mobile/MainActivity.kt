@@ -262,7 +262,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         val radius = with(density) { wheelRadius.toPx() }
                         val center = Offset(size.width / 2f, size.height / 2f)
                         val points = selected.map { index ->
-                            val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                            val wheelPosition = shuffled.indexOf(index).coerceAtLeast(0)
+                            val angle = -Math.PI / 2.0 + wheelPosition * (2.0 * Math.PI / shuffled.size)
                             Offset(center.x + radius * kotlin.math.cos(angle).toFloat(), center.y + radius * kotlin.math.sin(angle).toFloat())
                         }
                         points.zipWithNext().forEach { (a, b) -> drawLine(Color(0xFFFFD477), a, b, strokeWidth = with(density) { 7.dp.toPx() }) }
@@ -274,13 +275,13 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             if (!game.levelCompleted) {
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val radius = with(density) { wheelRadius.toPx() }
-                                val hit = level.letters.indices.firstOrNull { index ->
-                                    val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                                val hitPosition = shuffled.indices.firstOrNull { position ->
+                                    val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
                                     val x = center.x + radius * kotlin.math.cos(angle).toFloat()
                                     val y = center.y + radius * kotlin.math.sin(angle).toFloat()
                                     (point - Offset(x, y)).getDistance() <= letterRadiusPx
                                 }
-                                selected = hit?.let { listOf(it) } ?: emptyList()
+                                selected = hitPosition?.let { listOf(shuffled[it]) } ?: emptyList()
                             }
                         },
                         onDrag = { change, _ ->
@@ -288,12 +289,13 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             if (!game.levelCompleted) {
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val radius = with(density) { wheelRadius.toPx() }
-                                val hit = level.letters.indices.firstOrNull { index ->
-                                    val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                                val hitPosition = shuffled.indices.firstOrNull { position ->
+                                    val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
                                     val x = center.x + radius * kotlin.math.cos(angle).toFloat()
                                     val y = center.y + radius * kotlin.math.sin(angle).toFloat()
                                     (change.position - Offset(x, y)).getDistance() <= letterRadiusPx
                                 }
+                                val hit = hitPosition?.let { shuffled[it] }
                                 if (hit != null) selected = when {
                                     selected.size >= 2 && hit == selected[selected.lastIndex - 1] -> selected.dropLast(1)
                                     hit !in selected -> selected + hit
@@ -313,8 +315,9 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                     )
                 }) {
                     val centerOffset = 140.dp
-                    level.letters.forEachIndexed { index, letter ->
-                        val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                    shuffled.forEachIndexed { position, index ->
+                        val letter = level.letters[index]
+                        val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
                         val x = wheelRadius * kotlin.math.cos(angle).toFloat()
                         val y = wheelRadius * kotlin.math.sin(angle).toFloat()
                         val active = index in selected
