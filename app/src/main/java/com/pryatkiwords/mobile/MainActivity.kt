@@ -145,7 +145,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                             Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
                         }
                         Box(Modifier.size(86.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))).border(2.dp, Color.White.copy(.5f), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(catalog.pets.firstOrNull { it.id == game.selectedPet }?.emoji ?: "🦊", fontSize = 43.sp)
+                            PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 48.dp)
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -409,7 +409,7 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             item { Eyebrow("ПИТОМЦЫ • 1 500 МОНЕТ") }
             items(catalog.pets) { pet ->
                 val owned = pet.id in game.ownedPets
-                ShopItem(pet.emoji, pet.name, pet.desc, 1500, owned, game.coins >= 1500) {
+                ShopItem(pet.emoji, pet.name, pet.desc, 1500, owned, game.coins >= 1500, petId = pet.id) {
                     if (!owned && game.coins >= 1500) { onUpdate(game.copy(coins = game.coins - 1500, ownedPets = game.ownedPets + pet.id)); notify("${pet.name} теперь твой!") }
                     else if (!owned) notify("Не хватает монет")
                 }
@@ -434,7 +434,7 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(76.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))).border(2.dp, Lilac, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(catalog.pets.firstOrNull { it.id == game.selectedPet }?.emoji ?: "🦊", fontSize = 37.sp)
+                    PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 62.dp)
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(game.playerName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
@@ -528,16 +528,16 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
         Text(icon, color = Lilac, fontSize = 17.sp); Text(label, color = TextMuted, fontSize = 9.sp)
     }
 }
-@Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, click: () -> Unit) {
+@Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, petId: String? = null, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(if (selected) Color(0x443B3471) else CardA).border(1.dp, if (selected) Aqua.copy(.5f) else Color.White.copy(.05f), RoundedCornerShape(17.dp)).clickable(onClick = click).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, fontSize = 26.sp)
+        if (petId != null) PetArtwork(petId, size = 58.dp) else Text(icon, fontSize = 26.sp)
         Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         Text(if (selected) "АКТИВЕН" else if (owned) "ВЫБРАТЬ" else "ЗАКРЫТО", color = if (selected) Aqua else TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
     }
 }
-@Composable private fun ShopItem(icon: String, title: String, desc: String, price: Int, owned: Boolean, affordable: Boolean, buy: () -> Unit) {
+@Composable private fun ShopItem(icon: String, title: String, desc: String, price: Int, owned: Boolean, affordable: Boolean, petId: String? = null, buy: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(CardA).border(1.dp, Color.White.copy(.055f), RoundedCornerShape(17.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, fontSize = 27.sp)
+        if (petId != null) PetArtwork(petId, size = 58.dp) else Text(icon, fontSize = 27.sp)
         Column(Modifier.weight(1f).padding(start = 11.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         if (owned) Text("КУПЛЕНО", color = Aqua, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         else Button(onClick = buy, enabled = affordable, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple, disabledContainerColor = Color(0xFF39354E))) {
