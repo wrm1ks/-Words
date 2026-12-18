@@ -269,7 +269,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         points.zipWithNext().forEach { (a, b) -> drawLine(Color(0xFFFFD477), a, b, strokeWidth = with(density) { 7.dp.toPx() }) }
                     }
                 }
-                Box(Modifier.size(280.dp).pointerInput(game.levelIndex, game.levelCompleted, level.letters) {
+                Box(Modifier.size(280.dp).pointerInput(game.levelIndex, game.levelCompleted, level.letters, shuffled) {
                     detectDragGestures(
                         onDragStart = { point ->
                             if (!game.levelCompleted) {
@@ -314,7 +314,6 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         onDragCancel = { selected = emptyList() }
                     )
                 }) {
-                    val centerOffset = 140.dp
                     shuffled.forEachIndexed { position, index ->
                         val letter = level.letters[index]
                         val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
