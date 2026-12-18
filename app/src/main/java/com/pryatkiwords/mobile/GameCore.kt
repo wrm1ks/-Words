@@ -216,3 +216,85 @@ object GameStorage {
         )
     }
 }
+
+
+data class CrosswordPlacement(val word: String, val row: Int, val col: Int, val vertical: Boolean)
+data class CrosswordLayoutData(
+    val cells: Map<Pair<Int, Int>, String>,
+    val placements: List<CrosswordPlacement>,
+    val minRow: Int,
+    val minCol: Int,
+    val rows: Int,
+    val cols: Int
+)
+
+/** Port of the browser game's crossword placement algorithm. */
+object CrosswordBuilder {
+    fun build(words: List<String>): CrosswordLayoutData {
+        val cells = linkedMapOf<Pair<Int, Int>, String>()
+        val placements = mutableListOf<CrosswordPlacement>()
+        fun fits(word: String, row: Int, col: Int, vertical: Boolean): Int {
+            val dr = if (vertical) 1 else 0
+            val dc = if (vertical) 0 else 1
+            if (cells.containsKey((row - dr) to (col - dc))) return -1
+            if (cells.containsKey((row + dr * word.length) to (col + dc * word.length))) return -1
+            var crossings = 0
+            for (i in word.indices) {
+                val r = row + dr * i
+                val c = col + dc * i
+                val existing = cells[r to c]
+                if (existing != null) {
+                    if (existing != word[i].toString()) return -1
+                    crossings++
+                } else if (if (vertical) (cells.containsKey(r to c - 1) || cells.containsKey(r to c + 1))
+                    else (cells.containsKey((r - 1) to c) || cells.containsKey((r + 1) to c))) return -1
+            }
+            return crossings
+        }
+        fun place(word: String, row: Int, col: Int, vertical: Boolean) {
+            val dr = if (vertical) 1 else 0
+            val dc = if (vertical) 0 else 1
+            word.forEachIndexed { i, ch -> cells[(row + dr * i) to (col + dc * i)] = ch.toString() }
+            placements += CrosswordPlacement(word, row, col, vertical)
+        }
+        val sorted = words.distinct().sortedByDescending { it.length }
+        if (sorted.isEmpty()) return CrosswordLayoutData(emptyMap(), emptyList(), 0, 0, 1, 1)
+        place(sorted.first(), 0, 0, false)
+        for (word in sorted.drop(1)) {
+            var best: Triple<Int, Int, Boolean>? = null
+            loop@ for (p in placements) {
+                val pDr = if (p.vertical) 1 else 0
+                val pDc = if (p.vertical) 0 else 1
+                val vertical = !p.vertical
+                val nDr = if (vertical) 1 else 0
+                val nDc = if (vertical) 0 else 1
+                for (i in p.word.indices) {
+                    val r = p.row + pDr * i
+                    val c = p.col + pDc * i
+                    for (j in word.indices) {
+                        if (word[j] != p.word[i]) continue
+                        val sr = r - nDr * j
+                        val sc = c - nDc * j
+                        if (fits(word, sr, sc, vertical) > 0) {
+                            best = Triple(sr, sc, vertical)
+                            break@loop
+                        }
+                    }
+                }
+            }
+            if (best == null) {
+                val candidates = mutableListOf<Triple<Int, Int, Boolean>>()
+                for (r in -16..16) for (c in -16..16) for (vertical in listOf(false, true)) {
+                    if (fits(word, r, c, vertical) >= 0) candidates += Triple(r, c, vertical)
+                }
+                best = candidates.minByOrNull { it.first * it.first + it.second * it.second }
+            }
+            best?.let { place(word, it.first, it.second, it.third) }
+        }
+        val minR = cells.keys.minOfOrNull { it.first } ?: 0
+        val maxR = cells.keys.maxOfOrNull { it.first } ?: 0
+        val minC = cells.keys.minOfOrNull { it.second } ?: 0
+        val maxC = cells.keys.maxOfOrNull { it.second } ?: 0
+        return CrosswordLayoutData(cells, placements, minR, minC, maxR - minR + 1, maxC - minC + 1)
+    }
+}
