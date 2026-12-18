@@ -1546,9 +1546,21 @@ function syncFrameParticles(panel,effect){
  layer=document.createElement('div');layer.className='frame-particles';layer.dataset.effect=effect;layer.setAttribute('aria-hidden','true');
  const symbols={cosmic:['✦','·','✧','⋆'],prism:['◆','◇','✦','•'],inferno:['✦','•','✧','🔥'],stardust:['✧','⋆','·','✦'],emerald:['✦','❖','·','✧'],royalblue:['✦','◇','•','✧']};
  const glyphs=symbols[effect]||symbols.cosmic;
- for(let i=0;i<16;i++){
+ const firePositions=Array.from({length:24},(_,i)=>{
+  const n=i%6,step=4+n*18;
+  if(i<6)return[step,2];
+  if(i<12)return[98,step];
+  if(i<18)return[100-step,98];
+  return[2,100-step];
+ });
+ const particleCount=effect==='inferno'?24:16;
+ for(let i=0;i<particleCount;i++){
   const p=document.createElement('span');p.className='frame-particle';p.textContent=glyphs[i%glyphs.length];
-  p.style.setProperty('--px',(4+Math.random()*92)+'%');p.style.setProperty('--py',(5+Math.random()*90)+'%');
+  if(effect==='inferno'){
+   const pos=firePositions[i];p.style.setProperty('--px',pos[0]+'%');p.style.setProperty('--py',pos[1]+'%');
+  }else{
+   p.style.setProperty('--px',(4+Math.random()*92)+'%');p.style.setProperty('--py',(5+Math.random()*90)+'%');
+  }
   p.style.setProperty('--ps',(13+Math.random()*9)+'px');p.style.setProperty('--pd',(2+Math.random()*1.8)+'s');
   p.style.setProperty('--delay',(-Math.random()*4.5)+'s');p.style.setProperty('--drift',(-12+Math.random()*24)+'px');
   if(effect==='prism')p.style.setProperty('--particle-color',['#67e8f9','#f0abfc','#c4b5fd','#f9a8d4'][i%4]);
