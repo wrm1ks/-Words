@@ -201,7 +201,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     val selectedWord = selected.joinToString("") { level.letters[it] }
     val progress = if (level.words.isEmpty()) 0f else game.found.size.toFloat() / level.words.size
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val hitRadius = with(density) { 48.dp.toPx() }
+    val hitRadius = with(density) { 32.dp.toPx() }
     val wheelSize = 190.dp
     val wheelCenter = 95.dp
     val wheelRadius = 65.dp
@@ -301,12 +301,16 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
         }
         GlassCard(Modifier.weight(1f)) {
             Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Box(
-                Modifier.fillMaxWidth(),
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.Center
             ) {
+                val wheelSize = minOf(190.dp, maxWidth, maxHeight)
+                val wheelCenter = wheelSize / 2
+                val wheelRadius = wheelSize * .34f
+                val letterSize = minOf(44.dp, wheelSize * .24f)
                 Box(
-                    Modifier.size(wheelSize).pointerInput(level.letters, shuffled, game.levelIndex) {
+                    Modifier.size(wheelSize).pointerInput(level.letters, shuffled, game.levelIndex, wheelSize) {
                         detectDragGestures(
                             onDragStart = { point ->
                                 nearestLetter(point, size.width.toFloat(), size.height.toFloat())?.let { index ->
@@ -338,23 +342,23 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             }
                         }
                         points.zipWithNext().forEach { (a, b) ->
-                            drawLine(Aqua.copy(alpha = .85f), a, b, strokeWidth = 9.dp.toPx())
+                            drawLine(Aqua.copy(alpha = .85f), a, b, strokeWidth = 7.dp.toPx())
                         }
                     }
                     shuffled.forEachIndexed { slot, actualIndex ->
                         val angle = -Math.PI / 2.0 + 2.0 * Math.PI * slot / shuffled.size
-                        val x = wheelCenter + wheelRadius * kotlin.math.cos(angle).toFloat() - 22.dp
-                        val y = wheelCenter + wheelRadius * kotlin.math.sin(angle).toFloat() - 22.dp
+                        val x = wheelCenter + wheelRadius * kotlin.math.cos(angle).toFloat() - letterSize / 2
+                        val y = wheelCenter + wheelRadius * kotlin.math.sin(angle).toFloat() - letterSize / 2
                         val active = actualIndex in selected
                         Box(
-                            Modifier.offset(x = x, y = y).size(44.dp)
+                            Modifier.offset(x = x, y = y).size(letterSize)
                                 .shadow(if (active) 12.dp else 5.dp, CircleShape)
                                 .clip(CircleShape)
                                 .background(if (active) Brush.linearGradient(listOf(Aqua, Purple)) else Brush.linearGradient(listOf(Color(0xFF393064), Color(0xFF211D43))))
                                 .border(1.5.dp, if (active) Color.White else Lilac.copy(.35f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(level.letters[actualIndex], color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                            Text(level.letters[actualIndex], color = Color.White, fontSize = (letterSize.value * .46f).sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
