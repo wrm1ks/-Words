@@ -8,6 +8,8 @@ val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+// Every GitHub Actions run receives a new monotonically increasing build number.
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 6
 
 android {
     namespace = "com.pryatkiwords.mobile"
@@ -17,8 +19,8 @@ android {
         applicationId = "com.pryatkiwords.mobile"
         minSdk = 23
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.0.1"
+        versionCode = buildNumber
+        versionName = "0.0.$buildNumber"
     }
 
     signingConfigs {
