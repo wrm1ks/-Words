@@ -1035,7 +1035,18 @@ const ACHIEVEMENTS=[
 {id:'daily_7',icon:'📅',title:'Ежедневник',desc:'Забери 7 ежедневных бонусов',reward:20,check:s=>s.totalDailyClaims>=7},
 {id:'spin_50',icon:'🎲',title:'Азартный',desc:'Крути рулетку 50 раз',reward:20,check:s=>s.totalSpinsCount>=50},
 {id:'bonus_100',icon:'💠',title:'Коллекционер',desc:'Найди 100 бонусных слов',reward:30,check:s=>s.totalBonusWords>=100}
-\n,{id:'words_1000',icon:'📚',title:'Энциклопедия',desc:'Найди 1000 слов',reward:75,check:s=>s.totalWordsFound>=1000}\n,{id:'words_2000',icon:'🧠',title:'Повелитель слов',desc:'Найди 2000 слов',reward:100,check:s=>s.totalWordsFound>=2000}\n,{id:'level_75',icon:'🗺️',title:'Исследователь',desc:'Пройди 75 уровней',reward:60,check:s=>s.totalLevelsCompleted>=75}\n,{id:'level_100',icon:'🏆',title:'Сотня побед',desc:'Пройди 100 уровней',reward:100,check:s=>s.totalLevelsCompleted>=100}\n,{id:'bonus_250',icon:'💎',title:'Алмазный нюх',desc:'Найди 250 бонусных слов',reward:60,check:s=>s.totalBonusWords>=250}\n,{id:'coins_2000',icon:'💰',title:'Капиталист',desc:'Заработай 2000 монет всего',reward:75,check:s=>s.totalCoinsEarned>=2000}\n,{id:'streak_14',icon:'🔥',title:'Две недели в игре',desc:'Заходи 14 дней подряд',reward:70,check:s=>s.streak>=14}\n,{id:'spin_100',icon:'🎰',title:'Мастер удачи',desc:'Крути рулетку 100 раз',reward:60,check:s=>s.totalSpinsCount>=100}\n,{id:'golden_20',icon:'🌟',title:'Золотая коллекция',desc:'Найди 20 золотых слов',reward:70,check:s=>s.totalGoldenFound>=20}\n,{id:'reveal_50',icon:'🔮',title:'Открытая книга',desc:'Используй 50 полных подсказок',reward:60,check:s=>s.totalRevealsUsed>=50}\n];
+
+,{id:'words_1000',icon:'📚',title:'Энциклопедия',desc:'Найди 1000 слов',reward:75,check:s=>s.totalWordsFound>=1000}
+,{id:'words_2000',icon:'🧠',title:'Повелитель слов',desc:'Найди 2000 слов',reward:100,check:s=>s.totalWordsFound>=2000}
+,{id:'level_75',icon:'🗺️',title:'Исследователь',desc:'Пройди 75 уровней',reward:60,check:s=>s.totalLevelsCompleted>=75}
+,{id:'level_100',icon:'🏆',title:'Сотня побед',desc:'Пройди 100 уровней',reward:100,check:s=>s.totalLevelsCompleted>=100}
+,{id:'bonus_250',icon:'💎',title:'Алмазный нюх',desc:'Найди 250 бонусных слов',reward:60,check:s=>s.totalBonusWords>=250}
+,{id:'coins_2000',icon:'💰',title:'Капиталист',desc:'Заработай 2000 монет всего',reward:75,check:s=>s.totalCoinsEarned>=2000}
+,{id:'streak_14',icon:'🔥',title:'Две недели в игре',desc:'Заходи 14 дней подряд',reward:70,check:s=>s.streak>=14}
+,{id:'spin_100',icon:'🎰',title:'Мастер удачи',desc:'Крути рулетку 100 раз',reward:60,check:s=>s.totalSpinsCount>=100}
+,{id:'golden_20',icon:'🌟',title:'Золотая коллекция',desc:'Найди 20 золотых слов',reward:70,check:s=>s.totalGoldenFound>=20}
+,{id:'reveal_50',icon:'🔮',title:'Открытая книга',desc:'Используй 50 полных подсказок',reward:60,check:s=>s.totalRevealsUsed>=50}
+];
 const LANDMARKS={
 colosseum:`<defs><mask id="lm"><rect width="400" height="200" fill="white"/><path d="M75,200 L75,135 Q75,120 90,120 Q105,120 105,135 L105,200 Z" fill="black"/><path d="M125,200 L125,135 Q125,120 140,120 Q155,120 155,135 L155,200 Z" fill="black"/><path d="M175,200 L175,135 Q175,120 190,120 Q205,120 205,135 L205,200 Z" fill="black"/><path d="M225,200 L225,135 Q225,120 240,120 Q255,120 255,135 L255,200 Z" fill="black"/><path d="M275,200 L275,135 Q275,120 290,120 Q305,120 305,135 L305,200 Z" fill="black"/><path d="M325,200 L325,135 Q325,120 340,120 Q355,120 355,135 L355,200 Z" fill="black"/></mask></defs><path d="M30,200 L30,100 Q30,35 200,35 Q370,35 370,100 L370,200 Z" fill="currentColor" mask="url(#lm)"/>`,
 greatwall:`<path d="M0,200 L0,140 L30,140 L30,115 L50,115 L50,95 L70,95 L70,115 L90,115 L90,85 L110,85 L110,70 L130,70 L130,85 L150,85 L150,120 L170,120 L170,135 L190,135 L190,120 L210,120 L210,80 L230,80 L230,65 L250,65 L250,80 L270,80 L270,120 L290,120 L290,135 L310,135 L310,120 L330,120 L330,90 L350,90 L350,75 L370,75 L370,90 L400,90 L400,200 Z" fill="currentColor"/>`,
