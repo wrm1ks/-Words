@@ -201,10 +201,10 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     val selectedWord = selected.joinToString("") { level.letters[it] }
     val progress = if (level.words.isEmpty()) 0f else game.found.size.toFloat() / level.words.size
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val hitRadius = with(density) { 58.dp.toPx() }
-    val wheelSize = 250.dp
-    val wheelCenter = 125.dp
-    val wheelRadius = 85.dp
+    val hitRadius = with(density) { 48.dp.toPx() }
+    val wheelSize = 190.dp
+    val wheelCenter = 95.dp
+    val wheelRadius = 65.dp
 
     fun nearestLetter(point: Offset, width: Float, height: Float): Int? {
         val cx = width / 2f
@@ -299,7 +299,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 }
             }
         }
-        GlassCard {
+        GlassCard(Modifier.weight(1f)) {
             Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Box(
                 Modifier.fillMaxWidth(),
@@ -343,11 +343,11 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                     }
                     shuffled.forEachIndexed { slot, actualIndex ->
                         val angle = -Math.PI / 2.0 + 2.0 * Math.PI * slot / shuffled.size
-                        val x = wheelCenter + wheelRadius * kotlin.math.cos(angle).toFloat() - 24.dp
-                        val y = wheelCenter + wheelRadius * kotlin.math.sin(angle).toFloat() - 24.dp
+                        val x = wheelCenter + wheelRadius * kotlin.math.cos(angle).toFloat() - 22.dp
+                        val y = wheelCenter + wheelRadius * kotlin.math.sin(angle).toFloat() - 22.dp
                         val active = actualIndex in selected
                         Box(
-                            Modifier.offset(x = x, y = y).size(48.dp)
+                            Modifier.offset(x = x, y = y).size(44.dp)
                                 .shadow(if (active) 12.dp else 5.dp, CircleShape)
                                 .clip(CircleShape)
                                 .background(if (active) Brush.linearGradient(listOf(Aqua, Purple)) else Brush.linearGradient(listOf(Color(0xFF393064), Color(0xFF211D43))))
