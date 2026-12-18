@@ -330,7 +330,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             onDragCancel = { selected = emptyList() }
                         )
                     },
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.TopStart
                 ) {
                     Canvas(Modifier.fillMaxSize()) {
                         val points = selected.mapNotNull { actual ->
