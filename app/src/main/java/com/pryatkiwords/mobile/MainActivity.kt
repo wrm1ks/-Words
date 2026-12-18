@@ -17,6 +17,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -184,20 +189,18 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                 FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
             }
         }
-        item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
+        item { Text("В каталоге ${@Composable
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex) ?: return
+    val crossword = remember(game.levelIndex, level.words) { CrosswordBuilder.build(level.words) }
     var selected by remember(game.levelIndex) { mutableStateOf(emptyList<Int>()) }
-    var shuffled by remember(game.levelIndex) { mutableStateOf(level.letters.indices.toList()) }
-    var currentToast by remember { mutableStateOf("") }
+    var shuffled by remember(game.levelIndex) { mutableStateOf(level.letters.indices.toList().shuffled()) }
     val selectedWord = selected.joinToString("") { level.letters[it] }
     val progress = if (level.words.isEmpty()) 0f else game.found.size.toFloat() / level.words.size
-    Column(Modifier.fillMaxSize().padding(horizontal = 17.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val wheelRadius = if (level.letters.size <= 4) 84.dp else if (level.letters.size <= 5) 92.dp else 100.dp
+    val letterRadiusPx = with(density) { 38.dp.toPx() }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = Lilac, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
@@ -215,33 +218,115 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             Text("Бонусных слов: ${game.foundBonus.size}", color = Gold, fontSize = 11.sp)
         }
         GlassCard(Modifier.weight(1f)) {
-            Text("КРОССВОРД", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(level.words) { word ->
-                    val found = word in game.found
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (found) Color(0x332D9E91) else Color(0x22110E29)).padding(horizontal = 12.dp, vertical = 9.dp)) {
-                        Text(if (found) "✦" else "○", color = if (found) Aqua else TextMuted, fontSize = 13.sp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(if (found) word else "• ".repeat(word.length).trim(), color = if (found) Color.White else TextMuted.copy(.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Spacer(Modifier.weight(1f))
-                        if (found) Text("+10 XP", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("КРОССВОРД", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("${crossword.rows} × ${crossword.cols}", color = TextMuted, fontSize = 9.sp)
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val cellSize = 29.dp
+                val boardWidth = cellSize * crossword.cols
+                val boardHeight = cellSize * crossword.rows
+                Column(Modifier.width(boardWidth).height(boardHeight), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(crossword.rows) { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            repeat(crossword.cols) { col ->
+                                val key = (row + crossword.minRow) to (col + crossword.minCol)
+                                val letter = crossword.cells[key]
+                                val revealed = letter != null && crossword.placements.any { p ->
+                                    p.word in game.found && (0 until p.word.length).any { i ->
+                                        (if (p.vertical) p.row + i else p.row) == key.first &&
+                                            (if (p.vertical) p.col else p.col + i) == key.second
+                                    }
+                                }
+                                Box(Modifier.size(cellSize).clip(RoundedCornerShape(6.dp)).background(
+                                    if (letter == null) Color.Transparent else if (revealed) Brush.linearGradient(listOf(Color(0xFF39B9B0), Color(0xFF267E9B))) else Brush.linearGradient(listOf(Color(0xFF282448), Color(0xFF17162E)))
+                                ).border(if (letter == null) 0.dp else 1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                                    if (revealed && letter != null) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                                }
+                            }
+                        }
                     }
                 }
             }
             if (game.levelCompleted) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0)))).clickable { onUpdate(GameEngine.nextLevel(catalog, game)); selected = emptyList() }.padding(15.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0)))).clickable {
+                    onUpdate(GameEngine.nextLevel(catalog, game)); selected = emptyList(); shuffled = level.letters.indices.toList().shuffled()
+                }.padding(14.dp), contentAlignment = Alignment.Center) {
                     Text("УРОВЕНЬ ПРОЙДЕН • СЛЕДУЮЩИЙ  →", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
                 }
             }
         }
         GlassCard {
-            Text("ТВОИ БУКВЫ", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text(selectedWord.ifBlank { "СОБЕРИ СЛОВО" }, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                shuffled.forEach { index ->
-                    val used = index in selected
-                    Box(Modifier.padding(3.dp).size(if (level.letters.size > 9) 39.dp else 47.dp).shadow(if (used) 0.dp else 7.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(if (used) listOf(Color(0xFF302B4B), Color(0xFF302B4B)) else listOf(Color(0xFF8C6AF0), Color(0xFF4A78BA)))).border(1.dp, Color.White.copy(if (used) .05f else .24f), RoundedCornerShape(14.dp)).clickable(enabled = !used && !game.levelCompleted) { selected = selected + index }.wrapContentSize(Alignment.Center), contentAlignment = Alignment.Center) {
-                        Text(level.letters[index], color = if (used) TextMuted else Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+            Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Box(Modifier.fillMaxWidth().height(246.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    if (selected.size > 1) {
+                        val radius = with(density) { wheelRadius.toPx() }
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val points = selected.map { index ->
+                            val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                            Offset(center.x + radius * kotlin.math.cos(angle).toFloat(), center.y + radius * kotlin.math.sin(angle).toFloat())
+                        }
+                        points.zipWithNext().forEach { (a, b) -> drawLine(Color(0xFFFFD477), a, b, strokeWidth = with(density) { 7.dp.toPx() }) }
+                    }
+                }
+                Box(Modifier.size(280.dp).pointerInput(game.levelIndex, game.levelCompleted, level.letters) {
+                    detectDragGestures(
+                        onDragStart = { point ->
+                            if (!game.levelCompleted) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val radius = with(density) { wheelRadius.toPx() }
+                                val hit = level.letters.indices.firstOrNull { index ->
+                                    val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                                    val x = center.x + radius * kotlin.math.cos(angle).toFloat()
+                                    val y = center.y + radius * kotlin.math.sin(angle).toFloat()
+                                    (point - Offset(x, y)).getDistance() <= letterRadiusPx
+                                }
+                                selected = hit?.let { listOf(it) } ?: emptyList()
+                            }
+                        },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            if (!game.levelCompleted) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val radius = with(density) { wheelRadius.toPx() }
+                                val hit = level.letters.indices.firstOrNull { index ->
+                                    val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                                    val x = center.x + radius * kotlin.math.cos(angle).toFloat()
+                                    val y = center.y + radius * kotlin.math.sin(angle).toFloat()
+                                    (change.position - Offset(x, y)).getDistance() <= letterRadiusPx
+                                }
+                                if (hit != null) selected = when {
+                                    selected.size >= 2 && hit == selected[selected.lastIndex - 1] -> selected.dropLast(1)
+                                    hit !in selected -> selected + hit
+                                    else -> selected
+                                }
+                            }
+                        },
+                        onDragEnd = {
+                            if (selected.size >= 2 && !game.levelCompleted) {
+                                val result = GameEngine.submit(catalog, game, selectedWord)
+                                onUpdate(result.state); notify(result.message)
+                            }
+                            selected = emptyList()
+                        },
+                        onDragCancel = { selected = emptyList() }
+                    )
+                }) {
+                    val centerOffset = 140.dp
+                    level.letters.forEachIndexed { index, letter ->
+                        val angle = -Math.PI / 2.0 + index * (2.0 * Math.PI / level.letters.size)
+                        val x = wheelRadius * kotlin.math.cos(angle).toFloat()
+                        val y = wheelRadius * kotlin.math.sin(angle).toFloat()
+                        val active = index in selected
+                        Box(Modifier.align(Alignment.Center).offset(x = x, y = y).size(52.dp).shadow(if (active) 2.dp else 9.dp, CircleShape).clip(CircleShape)
+                            .background(if (active) Brush.linearGradient(listOf(Color(0xFFFFE58B), Color(0xFFE88D26))) else Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFF426DAE))))
+                            .border(1.dp, if (active) Gold else Color.White.copy(.25f), CircleShape), contentAlignment = Alignment.Center) {
+                            Text(letter, color = if (active) Color(0xFF302044) else Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                    Box(Modifier.align(Alignment.Center).size(82.dp).clip(CircleShape).background(Color(0xFF17152D).copy(.92f)).border(1.dp, Purple.copy(.35f), CircleShape), contentAlignment = Alignment.Center) {
+                        Text(if (selected.isEmpty()) "WORDS" else selectedWord, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = if (selectedWord.length > 6) 10.sp else 13.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -253,11 +338,11 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                     onUpdate(result.state); notify(result.message)
                 }
             }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Purple, Color(0xFF5C65D8)))).clickable(enabled = selected.isNotEmpty() && !game.levelCompleted) {
-                val result = GameEngine.submit(catalog, game, selectedWord)
-                onUpdate(result.state); notify(result.message); selected = emptyList()
-            }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                Text("ПРОВЕРИТЬ СЛОВО", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text("Подсказок: ${game.hints}  •  Проводи пальцем по буквам", color = TextMuted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        }
+    }
+}
+ight.Black, letterSpacing = 1.sp)
             }
             Text("Подсказок: ${game.hints}  •  Бонусные слова дают монеты", color = TextMuted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
