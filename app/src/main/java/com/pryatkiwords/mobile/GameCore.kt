@@ -47,6 +47,7 @@ data class GameState(
     val totalLevels: Int = 0,
     val totalCoinsEarned: Int = 0,
     val ownedPets: Set<String> = emptySet(),
+    val petXp: Map<String, Int> = emptyMap(),
     val ownedFrames: Set<String> = emptySet(),
     val selectedPet: String = "",
     val selectedFrame: String = "",
@@ -61,6 +62,17 @@ data class GameState(
 data class TurnResult(val state: GameState, val kind: String, val message: String, val reward: Int = 0)
 
 object GameEngine {
+    fun petLevel(state: GameState, petId: String): Int =
+        ((state.petXp[petId] ?: 0) / 100 + 1).coerceIn(1, 10)
+
+    fun petXpProgress(state: GameState, petId: String): Int =
+        if (petLevel(state, petId) >= 10) 100 else (state.petXp[petId] ?: 0).coerceAtLeast(0) % 100
+
+    private fun addPetXp(state: GameState, amount: Int): Map<String, Int> {
+        if (state.selectedPet.isBlank() || state.selectedPet !in state.ownedPets) return state.petXp
+        return state.petXp + (state.selectedPet to ((state.petXp[state.selectedPet] ?: 0) + amount).coerceAtMost(900))
+    }
+
     fun submit(catalog: GameCatalog, state: GameState, raw: String): TurnResult {
         val word = raw.trim().uppercase()
         if (word.length < 2) return TurnResult(state, "error", "Слишком короткое слово")
@@ -75,23 +87,26 @@ object GameEngine {
                     found = found,
                     totalWords = state.totalWords + 1,
                     xp = state.xp + 10,
+                    petXp = addPetXp(state, 10),
                     levelCompleted = completed,
                     achievements = state.achievements + unlocked(state.totalWords + 1, state.totalLevels, state.totalBonus)
                 )
                 TurnResult(next, if (completed) "complete" else "correct", if (completed) "Уровень пройден!" else "Отлично! +10 XP")
             }
             word in level.bonus -> {
-                val petBonus = when (state.selectedPet) {
+                val basePetBonus = when (state.selectedPet) {
                     "fox", "owl", "robot", "hamster" -> 1
                     "axolotl", "panda", "kitsune", "starwhale", "cloudcat" -> 2
                     "phoenix", "littlegriffin" -> 3
                     else -> 0
                 }
+                val petBonus = if (state.selectedPet.isBlank()) 0 else basePetBonus + ((petLevel(state, state.selectedPet) - 1) / 3)
                 val coins = 3 + petBonus
                 val next = state.copy(
                     foundBonus = state.foundBonus + word,
                     coins = state.coins + coins,
                     xp = state.xp + 5,
+                    petXp = addPetXp(state, 5),
                     totalBonus = state.totalBonus + 1,
                     totalCoinsEarned = state.totalCoinsEarned + coins,
                     achievements = state.achievements + unlocked(state.totalWords, state.totalLevels, state.totalBonus + 1)
@@ -118,6 +133,7 @@ object GameEngine {
             coins = state.coins + reward,
             totalCoinsEarned = state.totalCoinsEarned + reward,
             totalLevels = state.totalLevels + 1,
+            petXp = addPetXp(state, 25),
             found = emptySet(),
             foundBonus = emptySet(),
             levelCompleted = false,
@@ -175,6 +191,7 @@ object GameStorage {
                 found = candidate.found.intersect(level.words.toSet()),
                 foundBonus = candidate.foundBonus.intersect(level.bonus.toSet()),
                 ownedPets = candidate.ownedPets.intersect(catalog.pets.map { it.id }.toSet()),
+                petXp = candidate.petXp.filterKeys { key -> key in catalog.pets.map { it.id }.toSet() }.mapValues { it.value.coerceIn(0, 900) },
                 ownedFrames = candidate.ownedFrames.intersect(catalog.frames.map { it.id }.toSet()),
                 selectedPet = candidate.selectedPet.takeIf { it in candidate.ownedPets }.orEmpty(),
                 selectedFrame = candidate.selectedFrame.takeIf { it in candidate.ownedFrames }.orEmpty()
@@ -188,7 +205,9 @@ object GameStorage {
         put("version", 1); put("levelIndex", s.levelIndex); put("coins", s.coins); put("hints", s.hints); put("playerXP", s.xp)
         put("found", JSONArray(s.found.toList())); put("foundBonus", JSONArray(s.foundBonus.toList()))
         put("totalWordsFound", s.totalWords); put("totalBonusWords", s.totalBonus); put("totalLevelsCompleted", s.totalLevels)
-        put("totalCoinsEarned", s.totalCoinsEarned); put("ownedPets", JSONArray(s.ownedPets.toList())); put("ownedFrames", JSONArray(s.ownedFrames.toList()))
+        put("totalCoinsEarned", s.totalCoinsEarned); put("ownedPets", JSONArray(s.ownedPets.toList()))
+        put("petXp", JSONObject().apply { s.petXp.forEach { (id, value) -> put(id, value.coerceIn(0, 900)) } })
+        put("ownedFrames", JSONArray(s.ownedFrames.toList()))
         put("selectedPet", s.selectedPet); put("selectedFrame", s.selectedFrame); put("achievements", JSONArray(s.achievements.toList()))
         put("playerName", s.playerName); put("levelCompleted", s.levelCompleted)
     }
@@ -207,6 +226,9 @@ object GameStorage {
             totalLevels = o.optInt("totalLevelsCompleted", 0).coerceAtLeast(0),
             totalCoinsEarned = o.optInt("totalCoinsEarned", 0).coerceAtLeast(0),
             ownedPets = set("ownedPets"),
+            petXp = o.optJSONObject("petXp")?.let { xp ->
+                xp.keys().asSequence().associateWith { key -> xp.optInt(key, 0).coerceIn(0, 900) }
+            } ?: emptyMap(),
             ownedFrames = set("ownedFrames"),
             selectedPet = o.optString("selectedPet", ""),
             selectedFrame = o.optString("selectedFrame", ""),
