@@ -21,7 +21,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -189,7 +188,12 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                 FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
             }
         }
-        item { Text("В каталоге ${@Composable
+        item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex) ?: return
     val crossword = remember(game.levelIndex, level.words) { CrosswordBuilder.build(level.words) }
@@ -255,100 +259,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             }
         }
         GlassCard {
-            Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    if (selected.size > 1) {
-                        val radius = with(density) { wheelRadius.toPx() }
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val points = selected.map { index ->
-                            val wheelPosition = shuffled.indexOf(index).coerceAtLeast(0)
-                            val angle = -Math.PI / 2.0 + wheelPosition * (2.0 * Math.PI / shuffled.size)
-                            Offset(center.x + radius * kotlin.math.cos(angle).toFloat(), center.y + radius * kotlin.math.sin(angle).toFloat())
-                        }
-                        points.zipWithNext().forEach { (a, b) -> drawLine(Color(0xFFFFD477), a, b, strokeWidth = with(density) { 7.dp.toPx() }) }
-                    }
-                }
-                Box(Modifier.size(280.dp).pointerInput(game.levelIndex, game.levelCompleted, level.letters, shuffled) {
-                    detectDragGestures(
-                        onDragStart = { point ->
-                            if (!game.levelCompleted) {
-                                val center = Offset(size.width / 2f, size.height / 2f)
-                                val radius = with(density) { wheelRadius.toPx() }
-                                val hitPosition = shuffled.indices.firstOrNull { position ->
-                                    val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
-                                    val x = center.x + radius * kotlin.math.cos(angle).toFloat()
-                                    val y = center.y + radius * kotlin.math.sin(angle).toFloat()
-                                    (point - Offset(x, y)).getDistance() <= letterRadiusPx
-                                }
-                                selected = hitPosition?.let { listOf(shuffled[it]) } ?: emptyList()
-                            }
-                        },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            if (!game.levelCompleted) {
-                                val center = Offset(size.width / 2f, size.height / 2f)
-                                val radius = with(density) { wheelRadius.toPx() }
-                                val hitPosition = shuffled.indices.firstOrNull { position ->
-                                    val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
-                                    val x = center.x + radius * kotlin.math.cos(angle).toFloat()
-                                    val y = center.y + radius * kotlin.math.sin(angle).toFloat()
-                                    (change.position - Offset(x, y)).getDistance() <= letterRadiusPx
-                                }
-                                val hit = hitPosition?.let { shuffled[it] }
-                                if (hit != null) selected = when {
-                                    selected.size >= 2 && hit == selected[selected.lastIndex - 1] -> selected.dropLast(1)
-                                    hit !in selected -> selected + hit
-                                    else -> selected
-                                }
-                            }
-                        },
-                        onDragEnd = {
-                            if (selected.size >= 2 && !game.levelCompleted) {
-                                val submittedWord = selected.joinToString("") { level.letters[it] }
-                                val result = GameEngine.submit(catalog, game, submittedWord)
-                                onUpdate(result.state); notify(result.message)
-                            }
-                            selected = emptyList()
-                        },
-                        onDragCancel = { selected = emptyList() }
-                    )
-                }) {
-                    shuffled.forEachIndexed { position, index ->
-                        val letter = level.letters[index]
-                        val angle = -Math.PI / 2.0 + position * (2.0 * Math.PI / shuffled.size)
-                        val x = wheelRadius * kotlin.math.cos(angle).toFloat()
-                        val y = wheelRadius * kotlin.math.sin(angle).toFloat()
-                        val active = index in selected
-                        Box(Modifier.align(Alignment.Center).offset(x = x, y = y).size(52.dp).shadow(if (active) 2.dp else 9.dp, CircleShape).clip(CircleShape)
-                            .background(if (active) Brush.linearGradient(listOf(Color(0xFFFFE58B), Color(0xFFE88D26))) else Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFF426DAE))))
-                            .border(1.dp, if (active) Gold else Color.White.copy(.25f), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(letter, color = if (active) Color(0xFF302044) else Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                        }
-                    }
-                    Box(Modifier.align(Alignment.Center).size(82.dp).clip(CircleShape).background(Color(0xFF17152D).copy(.92f)).border(1.dp, Purple.copy(.35f), CircleShape), contentAlignment = Alignment.Center) {
-                        Text(if (selected.isEmpty()) "WORDS" else selectedWord, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = if (selectedWord.length > 6) 10.sp else 13.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallAction("↶", "Сброс", Modifier.weight(1f)) { selected = emptyList() }
-                SmallAction("⇄", "Микс", Modifier.weight(1f)) { shuffled = shuffled.shuffled() }
-                SmallAction("💡", "Подсказка", Modifier.weight(1.2f)) {
-                    val result = GameEngine.useHint(catalog, game)
-                    onUpdate(result.state); notify(result.message)
-                }
-            }
-            Text("Подсказок: ${game.hints}  •  Проводи пальцем по буквам", color = TextMuted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        }
-    }
-}
-ight.Black, letterSpacing = 1.sp)
-            }
-            Text("Подсказок: ${game.hints}  •  Бонусные слова дают монеты", color = TextMuted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        }
-    }
-}
+            Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 23.sp, fontWeight = FontWe
 
 @Composable
 private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, onBack: () -> Unit) {
