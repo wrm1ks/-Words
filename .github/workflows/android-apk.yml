@@ -60,6 +60,20 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
+      - name: Audit APK signature and requested permissions
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          echo "=== APK requested permissions ==="
+          "$AAPT" dump permissions "$APK"
+          echo "=== APK package metadata ==="
+          "$AAPT" dump badging "$APK" | head -n 3
+
       - uses: actions/upload-artifact@v4
         with:
           name: pryatki-words-mobile-release-signed
