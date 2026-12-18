@@ -382,7 +382,7 @@ private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (G
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             item { Eyebrow("ПИТОМЦЫ • ${game.ownedPets.size} / ${catalog.pets.size}") }
             items(catalog.pets) { pet ->
-                CollectionItem(pet.emoji, pet.name, pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet) {
+                CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}\\nУровень ${GameEngine.petLevel(game, pet.id)} / 10 • ${GameEngine.petXpProgress(game, pet.id)} / 100 XP" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet) {
                     if (pet.id in game.ownedPets) onUpdate(game.copy(selectedPet = if (game.selectedPet == pet.id) "" else pet.id))
                 }
             }
