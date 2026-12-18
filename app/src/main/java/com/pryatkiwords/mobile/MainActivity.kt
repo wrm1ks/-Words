@@ -144,8 +144,10 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                             Text("Уровень ${game.levelIndex + 1}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
                             Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
                         }
-                        Box(Modifier.size(86.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))).border(2.dp, Color.White.copy(.5f), CircleShape), contentAlignment = Alignment.Center) {
-                            PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 48.dp)
+                        Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(76.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 48.dp) }
+                            if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
+                            else Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(.5f), CircleShape))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -433,8 +435,10 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack)
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(76.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))).border(2.dp, Lilac, CircleShape), contentAlignment = Alignment.Center) {
-                    PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 62.dp)
+                Box(Modifier.size(82.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(70.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 58.dp) }
+                    if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 82.dp, circular = true)
+                    else Box(Modifier.fillMaxSize().border(2.dp, Lilac, CircleShape))
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(game.playerName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)

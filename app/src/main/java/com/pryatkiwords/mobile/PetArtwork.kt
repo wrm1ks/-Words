@@ -37,13 +37,21 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                 drawCircle(light,5f,Offset(12f,25f)); drawCircle(light,4f,Offset(88f,22f))
             }
             "starwhale","dolphin" -> {
-                drawPath(Path().apply { moveTo(22f,48f); quadraticTo(5f,26f,14f,22f); quadraticTo(35f,30f,37f,49f); close() },body)
-                drawPath(Path().apply { moveTo(78f,48f); quadraticTo(95f,26f,86f,22f); quadraticTo(65f,30f,63f,49f); close() },body)
-                drawOval(body,Offset(17f,30f),Size(66f,48f)); drawOval(light,Offset(27f,55f),Size(47f,20f))
-                drawPath(Path().apply { moveTo(41f,68f); quadraticTo(25f,91f,20f,76f); lineTo(43f,61f); close() },body)
-                drawPath(Path().apply { moveTo(59f,68f); quadraticTo(75f,91f,80f,76f); lineTo(57f,61f); close() },body)
-                drawCircle(dark,3f,Offset(67f,46f)); drawCircle(Color.White,1f,Offset(68f,45f))
-                if(petId=="starwhale") repeat(5){drawCircle(Color(0xFFFFE58A),2.5f,Offset(30f+it*10f,40f+(it%2)*8f))}
+                drawOval(body,Offset(17f,30f),Size(66f,48f))
+                drawOval(light,Offset(27f,55f),Size(47f,20f))
+                if (petId == "dolphin") {
+                    drawPath(Path().apply { moveTo(32f,64f); quadraticTo(14f,86f,8f,73f); quadraticTo(22f,63f,38f,57f); close() },body)
+                    drawPath(Path().apply { moveTo(66f,52f); quadraticTo(91f,45f,89f,66f); quadraticTo(76f,63f,66f,59f); close() },light)
+                    drawPath(Path().apply { moveTo(42f,37f); quadraticTo(35f,19f,53f,25f); lineTo(55f,40f); close() },body)
+                    drawCircle(dark,3f,Offset(68f,45f))
+                } else {
+                    drawPath(Path().apply { moveTo(39f,68f); quadraticTo(19f,91f,15f,78f); quadraticTo(23f,67f,42f,60f); close() },body)
+                    drawPath(Path().apply { moveTo(61f,68f); quadraticTo(81f,91f,85f,78f); quadraticTo(77f,67f,58f,60f); close() },body)
+                    repeat(7) { drawCircle(Color(0xFFFFE58A),2.5f,Offset(28f+it*7f,38f+(it%3)*7f)) }
+                    drawCircle(glow,5f,Offset(49f,19f)); drawCircle(glow,3f,Offset(61f,24f))
+                    drawCircle(dark,3f,Offset(67f,46f))
+                }
+                drawCircle(Color.White,1.5f,Offset(69f,44f))
             }
             "phoenix" -> {
                 drawPath(Path().apply { moveTo(44f,52f); quadraticTo(7f,8f,5f,35f); quadraticTo(16f,62f,44f,66f); close() },body)
@@ -70,8 +78,21 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                 drawPath(Path().apply{moveTo(26f,58f);quadraticTo(3f,64f,12f,82f);quadraticTo(29f,78f,35f,64f);close()},glow)
                 drawCircle(dark,2.5f,Offset(73f,41f));drawCircle(Color.White,1f,Offset(74f,40f))
                 if(petId=="dragon"){drawPath(Path().apply{moveTo(43f,48f);lineTo(49f,27f);lineTo(57f,49f);close()},glow);drawPath(Path().apply{moveTo(45f,39f);lineTo(24f,24f);lineTo(34f,51f);close()},light)}
-                if(petId=="kitsune"){\n                    // Kitsune: multiple sweeping tails and a distinct fox-like mask.\n                    repeat(5){i -> val y=42f+i*5f; drawPath(Path().apply{moveTo(27f,60f);quadraticTo(2f,y-18f,8f,y-30f);quadraticTo(27f,y-13f,35f,58f);close()},if(i%2==0) light else glow)}\n                    drawCircle(Color(0xFFFFF1D1),7f,Offset(72f,43f))\n                }\n                if(petId=="fox"){\n                    drawPath(Path().apply{moveTo(61f,35f);lineTo(64f,8f);lineTo(78f,31f);close()},light)\n                    drawPath(Path().apply{moveTo(75f,35f);lineTo(91f,15f);lineTo(86f,43f);close()},body)\n                    drawPath(Path().apply{moveTo(26f,60f);quadraticTo(2f,65f,11f,84f);quadraticTo(30f,82f,38f,64f);close()},light)\n                }
-                if(petId=="littlegriffin"){\n                    drawPath(Path().apply{moveTo(35f,49f);quadraticTo(12f,15f,44f,30f);quadraticTo(53f,38f,49f,54f);close()},light)\n                    drawPath(Path().apply{moveTo(42f,43f);quadraticTo(26f,14f,48f,22f);lineTo(55f,47f);close()},glow)\n                    drawPath(Path().apply{moveTo(65f,34f);lineTo(73f,19f);lineTo(80f,39f);close()},light)\n                }
+                if(petId=="kitsune"){
+                    // Kitsune: multiple sweeping tails and a distinct fox-like mask.
+                    repeat(5){i -> val y=42f+i*5f; drawPath(Path().apply{moveTo(27f,60f);quadraticTo(2f,y-18f,8f,y-30f);quadraticTo(27f,y-13f,35f,58f);close()},if(i%2==0) light else glow)}
+                    drawCircle(Color(0xFFFFF1D1),7f,Offset(72f,43f))
+                }
+                if(petId=="fox"){
+                    drawPath(Path().apply{moveTo(61f,35f);lineTo(64f,8f);lineTo(78f,31f);close()},light)
+                    drawPath(Path().apply{moveTo(75f,35f);lineTo(91f,15f);lineTo(86f,43f);close()},body)
+                    drawPath(Path().apply{moveTo(26f,60f);quadraticTo(2f,65f,11f,84f);quadraticTo(30f,82f,38f,64f);close()},light)
+                }
+                if(petId=="littlegriffin"){
+                    drawPath(Path().apply{moveTo(35f,49f);quadraticTo(12f,15f,44f,30f);quadraticTo(53f,38f,49f,54f);close()},light)
+                    drawPath(Path().apply{moveTo(42f,43f);quadraticTo(26f,14f,48f,22f);lineTo(55f,47f);close()},glow)
+                    drawPath(Path().apply{moveTo(65f,34f);lineTo(73f,19f);lineTo(80f,39f);close()},light)
+                }
             }
             else -> {
                 drawOval(body,Offset(23f,28f),Size(54f,56f));drawOval(light,Offset(32f,54f),Size(36f,26f))
