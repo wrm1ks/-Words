@@ -238,9 +238,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                                             (if (p.vertical) p.col else p.col + i) == key.second
                                     }
                                 }
-                                Box(Modifier.size(cellSize).clip(RoundedCornerShape(6.dp)).background(
-                                    if (letter == null) Color.Transparent else if (revealed) Brush.linearGradient(listOf(Color(0xFF39B9B0), Color(0xFF267E9B))) else Brush.linearGradient(listOf(Color(0xFF282448), Color(0xFF17162E)))
-                                ).border(if (letter == null) 0.dp else 1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(cellSize).clip(RoundedCornerShape(6.dp)).background(if (letter == null) Color.Transparent else if (revealed) Color(0xFF278F98) else Color(0xFF211E3D)).border(if (letter == null) 0.dp else 1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                                     if (revealed && letter != null) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
                                 }
                             }
@@ -258,7 +256,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
         }
         GlassCard {
             Text(selectedWord.ifBlank { "ПРОВЕДИ ПО БУКВАМ" }, color = if (selected.isEmpty()) TextMuted else Gold, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Box(Modifier.fillMaxWidth().height(246.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     if (selected.size > 1) {
                         val radius = with(density) { wheelRadius.toPx() }
@@ -305,7 +303,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         },
                         onDragEnd = {
                             if (selected.size >= 2 && !game.levelCompleted) {
-                                val result = GameEngine.submit(catalog, game, selectedWord)
+                                val submittedWord = selected.joinToString("") { level.letters[it] }
+                                val result = GameEngine.submit(catalog, game, submittedWord)
                                 onUpdate(result.state); notify(result.message)
                             }
                             selected = emptyList()
