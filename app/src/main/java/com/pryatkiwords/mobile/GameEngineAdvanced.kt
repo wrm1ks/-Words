@@ -292,7 +292,7 @@ object GameEngineAdvanced {
     }
 
     private fun specialGoldenWord(level: WordLevel, index: Int): String =
-        level.bonus.getOrNull((index * 7 + 3) % level.bonus.size).orEmpty()
+        if (level.bonus.isEmpty()) "" else level.bonus[(index * 7 + 3) % level.bonus.size]
 
     fun revealLetter(state: GameState, layout: CrosswordLayoutData): TurnResult {
         if (state.hints <= 0 && state.coins < 5) return TurnResult(state, "error", "Нужна подсказка или 5 монет")
