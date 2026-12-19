@@ -611,6 +611,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     letterSpacing = .5.sp
                 )
             }
+            if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
         }
     }
 }
