@@ -143,7 +143,8 @@ private fun WordsApp(catalog: GameCatalog) {
                         Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
-                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.HOME })\n                        Screen.WORLDS -> AdventureMapScreen(game, catalog, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.WORLDS -> AdventureMapScreen(game, catalog, ::update, { toast = it }, { screen = Screen.HOME })
                     }
                 }
                 if (screen != Screen.PLAY) BottomBar(screen) { screen = it }
@@ -242,7 +243,8 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
             }
         }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
-        item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }\n        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы · зимний сезон", Modifier.fillMaxWidth(), onFeatures) }
+        item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
+        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы · зимний сезон", Modifier.fillMaxWidth(), onFeatures) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
 }
@@ -637,9 +639,13 @@ private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (G
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         PageHeader("ТВОЯ КОЛЛЕКЦИЯ", "Питомцы и рамки", onBack)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
-            item {\n                Eyebrow("ПИТОМЦЫ • ${game.ownedPets.size} / ${catalog.pets.size}")\n                Text(if (game.petsCollectionRewardClaimed) "✓ Награда за всех питомцев получена" else "Полная коллекция: +1500 🪙", color = Gold, fontSize = 10.sp)\n            }
+            item {
+                Eyebrow("ПИТОМЦЫ • ${game.ownedPets.size} / ${catalog.pets.size}")
+                Text(if (game.petsCollectionRewardClaimed) "✓ Награда за всех питомцев получена" else "Полная коллекция: +1500 🪙", color = Gold, fontSize = 10.sp)
+            }
             items(catalog.pets) { pet ->
-                CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}\nУровень ${GameEngine.petLevel(game, pet.id)} / 10 • ${GameEngine.petXpProgress(game, pet.id)} / 100 XP" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet, petId = pet.id) {
+                CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}
+Уровень ${GameEngine.petLevel(game, pet.id)} / 10 • ${GameEngine.petXpProgress(game, pet.id)} / 100 XP" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet, petId = pet.id) {
                     if (pet.id in game.ownedPets) onUpdate(game.copy(selectedPet = if (game.selectedPet == pet.id) "" else pet.id))
                 }
             }
