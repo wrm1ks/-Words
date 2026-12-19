@@ -287,7 +287,6 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                     color = if (game.isGoldenLevel || game.isSecretLevel || secretPending) Gold else Aqua,
                     fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp
                 )
-                Text("Собери слова", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
             }
             CoinPill(game.coins)
         }
@@ -333,45 +332,6 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             }
                         }
                     }
-                }
-            }
-            if (game.levelCompleted) {
-                val secretPending = GameEngineAdvanced.isSecretCompletionPending(game)
-                val specialFinished = game.isGoldenLevel || secretPending
-                val isLastMainLevel = !specialFinished && game.levelIndex >= catalog.levels.lastIndex
-                Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0))))
-                        .clickable(enabled = !isLastMainLevel) {
-                            val nextState = if (specialFinished) {
-                                GameEngineAdvanced.finishSpecialAndReturn(game).state
-                            } else {
-                                GameEngine.nextLevel(catalog, game)
-                            }
-                            onUpdate(nextState)
-                            selected = emptyList()
-                            val nextLevel = GameEngineAdvanced.currentLevel(catalog, nextState)
-                            shuffled = nextLevel?.letters?.indices?.toList()?.shuffled() ?: emptyList()
-                            notify(
-                                when {
-                                    game.isGoldenLevel -> "Золотой уровень завершён, основной прогресс восстановлен"
-                                    secretPending -> "Секретная награда получена, основной прогресс восстановлен"
-                                    isLastMainLevel -> "Все уровни пройдены!"
-                                    else -> "Следующий уровень открыт"
-                                }
-                            )
-                        }.padding(14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        when {
-                            game.isGoldenLevel -> "ЗАВЕРШИТЬ ЗОЛОТОЙ УРОВЕНЬ  →"
-                            secretPending -> "ЗАБРАТЬ СЕКРЕТНУЮ НАГРАДУ  →"
-                            isLastMainLevel -> "ВСЕ УРОВНИ ПРОЙДЕНЫ"
-                            else -> "УРОВЕНЬ ПРОЙДЕН • СЛЕДУЮЩИЙ  →"
-                        },
-                        color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp
-                    )
                 }
             }
         }
@@ -440,18 +400,216 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { selected = emptyList() }, modifier = Modifier.weight(1f)) { Text("СБРОС", fontSize = 10.sp) }
-                OutlinedButton(onClick = { shuffled = shuffled.shuffled(); selected = emptyList() }, modifier = Modifier.weight(1f)) { Text("ПЕРЕМЕШАТЬ", fontSize = 10.sp) }
-                Button(onClick = {
+                GameActionButton("↺", "СБРОС", Modifier.weight(1f), listOf(Color(0xFF55408D), Color(0xFF33245E)), enabled = !game.levelCompleted) {
+                    selected = emptyList()
+                }
+                GameActionButton("✦", "МЕШАТЬ", Modifier.weight(1f), listOf(Color(0xFF236F89), Color(0xFF23476F)), enabled = !game.levelCompleted) {
+                    shuffled = shuffled.shuffled()
+                    selected = emptyList()
+                }
+                GameActionButton("💡", "ПОДСКАЗКА · ${game.hints}", Modifier.weight(1.25f), listOf(Color(0xFF98702C), Color(0xFF65401E)), enabled = !game.levelCompleted) {
                     val result = GameEngineAdvanced.revealLetter(game, crossword)
                     if (result.kind == "letter_hint") onUpdate(result.state)
                     notify(result.message)
-                }, modifier = Modifier.weight(1f)) { Text("💡 ${game.hints}", fontSize = 10.sp) }
+                }
             }
         }
         if (game.foundBonus.isNotEmpty()) {
             Text("БОНУСЫ: ${game.foundBonus.joinToString(" • ")}", color = Gold, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+
+    if (game.levelCompleted) {
+        val secretPending = GameEngineAdvanced.isSecretCompletionPending(game)
+        val isSpecial = game.isGoldenLevel || secretPending
+        val isLastMainLevel = !isSpecial && game.levelIndex >= catalog.levels.lastIndex
+        CompletionDialog(
+            game = game,
+            onNext = {
+                when {
+                    isSpecial -> {
+                        val result = GameEngineAdvanced.finishSpecialAndReturn(game)
+                        if (result.kind == "returned") {
+                            onUpdate(result.state)
+                            selected = emptyList()
+                            val restored = GameEngineAdvanced.currentLevel(catalog, result.state)
+                            shuffled = restored?.letters?.indices?.toList()?.shuffled() ?: emptyList()
+                            notify("Основной уровень восстановлен")
+                        } else notify(result.message)
+                    }
+                    isLastMainLevel -> {
+                        notify("Ты прошёл все уровни! Отличный результат!")
+                        onBack()
+                    }
+                    else -> {
+                        val nextState = GameEngine.nextLevel(catalog, game)
+                        onUpdate(nextState)
+                        selected = emptyList()
+                        val nextLevel = GameEngineAdvanced.currentLevel(catalog, nextState)
+                        shuffled = nextLevel?.letters?.indices?.toList()?.shuffled() ?: emptyList()
+                        notify("Следующий уровень открыт!")
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun GameActionButton(
+    icon: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    gradient: List<Color>,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier
+            .height(52.dp)
+            .shadow(if (enabled) 9.dp else 0.dp, shape)
+            .clip(shape)
+            .background(Brush.linearGradient(gradient.map { it.copy(alpha = if (enabled) 1f else .45f) }))
+            .border(1.dp, Color.White.copy(if (enabled) .20f else .07f), shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 7.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(icon, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.width(5.dp))
+        Text(label, color = Color.White.copy(if (enabled) 1f else .55f), fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .35.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
+    val secret = GameEngineAdvanced.isSecretCompletionPending(game)
+    val golden = game.isGoldenLevel
+    val accent = when {
+        secret -> Color(0xFF9B80FF)
+        golden -> Gold
+        else -> Aqua
+    }
+    val title = when {
+        secret -> "Испытание пройдено!"
+        golden -> "Золотой уровень!"
+        else -> "Уровень пройден!"
+    }
+    val subtitle = when {
+        secret -> "Портал покорён. Секретный сундук уже ждёт тебя."
+        golden -> "Блестящая победа! Ежедневное испытание завершено."
+        else -> "Отличная работа! Все слова найдены."
+    }
+    val emblem = when {
+        secret -> "🌀"
+        golden -> "🏆"
+        else -> "🏅"
+    }
+
+    Dialog(onDismissRequest = { }) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .shadow(30.dp, RoundedCornerShape(30.dp))
+                .clip(RoundedCornerShape(30.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF30265F), Color(0xFF1B193D), Color(0xFF101A32))
+                    )
+                )
+                .border(1.dp, accent.copy(alpha = .55f), RoundedCornerShape(30.dp))
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 25.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                Box(Modifier.size(94.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .shadow(18.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(accent.copy(.42f), accent.copy(.10f), Color.Transparent)))
+                            .border(1.5.dp, accent.copy(.75f), CircleShape)
+                    )
+                    Text(emblem, fontSize = 48.sp)
+                }
+                Text(
+                    "ПОБЕДА",
+                    color = accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 3.sp
+                )
+                Text(
+                    title,
+                    color = Color.White,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    subtitle,
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CompletionStat("🔤", "${game.found.size}", "СЛОВА", Modifier.weight(1f))
+                    CompletionStat("⭐", "${game.foundBonus.size}", "БОНУСЫ", Modifier.weight(1f))
+                    CompletionStat("🪙", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f))
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .shadow(15.dp, RoundedCornerShape(19.dp))
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF40C9C6), Color(0xFF7662E8), Color(0xFFB05CD6))
+                            )
+                        )
+                        .border(1.dp, Color.White.copy(.28f), RoundedCornerShape(19.dp))
+                        .clickable(onClick = onNext)
+                        .padding(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Следующий уровень", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.width(10.dp))
+                    Text("➜", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                }
+                Text(
+                    "Прогресс сохранён автоматически",
+                    color = Color.White.copy(.42f),
+                    fontSize = 9.sp,
+                    letterSpacing = .5.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompletionStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(15.dp))
+            .background(Color.White.copy(.055f))
+            .border(1.dp, Color.White.copy(.08f), RoundedCornerShape(15.dp))
+            .padding(vertical = 11.dp, horizontal = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text("$icon  $value", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+        Text(label, color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
     }
 }
 
