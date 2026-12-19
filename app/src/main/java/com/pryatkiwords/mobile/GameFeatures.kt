@@ -125,17 +125,29 @@ object GameFeatures {
             lastDailyClaim=System.currentTimeMillis(),dailyStreak=streak,totalDailyClaims=state.totalDailyClaims+1)
         return next to "Получено: +$coins монет и +$hints подсказки"
     }
-    fun spin(state: GameState): Pair<GameState,String> {
-        val cost = 10
-        if (state.coins < cost) return state to "Для вращения нужно 10 монет"
+    fun spin(state: GameState, multiplier: Int = 1): Pair<GameState,String> {
+        val spins = multiplier.coerceIn(1, 5)
+        val cost = spins * 10
+        if (state.coins < cost) return state to "Для вращения нужно $cost монет"
         val j = read(state)
-        val reveal = Random.nextBoolean()
-        val amount = Random.nextInt(1,4)
-        val next = if (reveal) state.copy(coins=state.coins-cost,revealHints=state.revealHints+amount)
-            else state.copy(coins=state.coins-cost,hints=state.hints+amount)
-        j.put("rouletteSpins",j.optInt("rouletteSpins")+1)
-        j.put("rouletteActions",j.optInt("rouletteActions")+1)
-        val message = if (reveal) "Открывающие подсказки: +$amount" else "Подсказки: +$amount"
+        var hints = 0
+        var reveals = 0
+        repeat(spins) {
+            val amount = Random.nextInt(1,4)
+            if (Random.nextBoolean()) reveals += amount else hints += amount
+        }
+        val next = state.copy(
+            coins = state.coins - cost,
+            hints = state.hints + hints,
+            revealHints = state.revealHints + reveals
+        )
+        // Browser counters: totalRouletteSpins counts individual spins, totalSpinsCount counts actions.
+        j.put("rouletteSpins", j.optInt("rouletteSpins") + spins)
+        j.put("rouletteActions", j.optInt("rouletteActions") + 1)
+        val parts = mutableListOf<String>()
+        if (hints > 0) parts += "+$hints 💡"
+        if (reveals > 0) parts += "+$reveals 🔍"
+        val message = "Рулетка ×$spins: " + parts.joinToString(" · ")
         return write(next,j) to message
     }
     fun buyWinterSnow(state: GameState): Pair<GameState,String> {
@@ -238,6 +250,14 @@ object GameFeatures {
         if (selected.isNotBlank()) j.put("selectedTitle",selected)
         j.put("winterSnowOwned",source.optBoolean("winterSnowOwned",j.optBoolean("winterSnowOwned")))
         j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))
+        // Preserve browser-only settings and in-progress hint timer even before their native UI is ported.
+        val browserSettings = j.optJSONObject("browserSettings") ?: JSONObject()
+        listOf("girlyMode","optimizationMode","crosswordSkin","hintTimerEnd","hintTimerLeft",
+            "totalRouletteSpins","totalSpinsCount","totalRevealsUsed","maxCombo","eventCurrency").forEach { key ->
+            if (source.has(key)) browserSettings.put(key, source.opt(key))
+        }
+        source.optJSONObject("activeLevel")?.opt("currentTheme")?.let { browserSettings.put("activeLevelTheme", it) }
+        j.put("browserSettings", browserSettings)
         source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }
         source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }
         j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))
