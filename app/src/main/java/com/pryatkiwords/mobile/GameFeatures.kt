@@ -109,10 +109,13 @@ object GameFeatures {
     fun claimDaily(state: GameState): Pair<GameState,String> {
         val info = dailyRewardInfo(state)
         if (!info.first) return state to "Ежедневная награда уже получена"
+        val lastDate = if (state.lastDailyClaim > 0L) java.time.Instant.ofEpochMilli(state.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate() else null
+        val streak = if (lastDate != null && java.time.temporal.ChronoUnit.DAYS.between(lastDate,LocalDate.now()) == 1L) state.dailyStreak+1 else 1
+        val rewardDay = ((streak-1)%30)+1
         val rewards = listOf(8 to 0,11 to 0,0 to 1,17 to 0,20 to 0,23 to 0,50 to 3,29 to 0,32 to 0,0 to 2,38 to 0,41 to 0,44 to 0,100 to 4,50 to 0,53 to 0,0 to 1,59 to 0,62 to 0,65 to 0,150 to 5,71 to 0,74 to 0,0 to 2,80 to 0,83 to 0,86 to 0,89 to 0,92 to 0,300 to 8)
-        val (coins,hints) = rewards[(info.second-1).coerceIn(0,29)]
+        val (coins,hints) = rewards[(rewardDay-1).coerceIn(0,29)]
         val next = state.copy(coins=state.coins+coins,totalCoinsEarned=state.totalCoinsEarned+coins,hints=state.hints+hints,
-            lastDailyClaim=System.currentTimeMillis(),dailyStreak=if (info.second == 1 && state.dailyStreak > 0) 1 else info.second,totalDailyClaims=state.totalDailyClaims+1)
+            lastDailyClaim=System.currentTimeMillis(),dailyStreak=streak,totalDailyClaims=state.totalDailyClaims+1)
         return next to "Получено: +$coins монет и +$hints подсказки"
     }
     fun spin(state: GameState): Pair<GameState,String> {
@@ -280,9 +283,9 @@ fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
                 if(task.claimed || task.progress>=task.target) Text("✓ Выполнено",color=Color(0xFF63E4E8),fontSize=11.sp)
             }
         }
-        item { FeaturePanel("🎰 РУЛЕТКА","Вращений: ${GameFeatures.rouletteCount(game)} · Стоимость: 50 монет") {
+        item { FeaturePanel("🎰 РУЛЕТКА","Вращений: ${GameFeatures.rouletteCount(game)} · Стоимость: 10 монет") {
             Text("Награда: монеты, подсказки, открывающие подсказки или питомец.",color=Color(0xFFAAA6C9),fontSize=11.sp)
-            Button(onClick={val (s,msg)=GameFeatures.spin(game);onUpdate(s);notify(msg)},enabled=game.coins>=50){Text("Крутить за 50 🪙")}
+            Button(onClick={val (s,msg)=GameFeatures.spin(game);onUpdate(s);notify(msg)},enabled=game.coins>=10){Text("Крутить за 10 🪙")}
         } }
         item { FeaturePanel("❄️ ЗИМНИЙ МАГАЗИН","Особый сезонный эффект") {
             Text(if(GameFeatures.snowOwned(game)) "Снегопад куплен" else "Снегопад на экране победы — 500 монет",color=Color(0xFFAAA6C9),fontSize=11.sp)
