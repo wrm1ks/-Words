@@ -233,7 +233,11 @@ object GameFeatures {
         if (selected.isNotBlank()) j.put("selectedTitle",selected)
         j.put("winterSnowOwned",source.optBoolean("winterSnowOwned",j.optBoolean("winterSnowOwned")))
         j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))
-        source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }\n        source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }\n        j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))\n        j.put("framesCollectionRewardClaimed",source.optBoolean("framesCollectionRewardClaimed",false))\n        source.optJSONArray("worldQuestsClaimed")?.let { j.put("worldQuestsClaimed",it) }
+        source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }
+        source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }
+        j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))
+        j.put("framesCollectionRewardClaimed",source.optBoolean("framesCollectionRewardClaimed",false))
+        source.optJSONArray("worldQuestsClaimed")?.let { j.put("worldQuestsClaimed",it) }
         j.put("rouletteSpins",source.optInt("totalRouletteSpins",j.optInt("rouletteSpins")))
         j.put("rouletteActions",source.optInt("totalSpinsCount",j.optInt("rouletteActions")) )
         source.optString("crosswordSkin","").takeIf { it.isNotBlank() }?.let { j.put("crosswordSkin",it) }
