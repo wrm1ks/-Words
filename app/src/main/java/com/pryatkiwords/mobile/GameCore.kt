@@ -104,7 +104,8 @@ object GameEngine {
                     bookFoundWords = state.bookFoundWords + word,
                     achievements = state.achievements + unlocked(state.totalWords + 1, state.totalLevels, state.totalBonus)
                 )
-                TurnResult(next, if (completed) "complete" else "correct", if (completed) "Уровень пройден!" else "Отлично! +10 XP")
+                val rewarded = applyAchievementRewards(catalog, state, next)
+                TurnResult(rewarded, if (completed) "complete" else "correct", if (completed) "Уровень пройден!" else "Отлично! +10 XP")
             }
             word in level.bonus -> {
                 val basePetBonus = when (state.selectedPet) {
@@ -129,7 +130,8 @@ object GameEngine {
                     combo = state.combo + 1, maxCombo = maxOf(state.maxCombo, state.combo + 1),
                     achievements = state.achievements + unlocked(state.totalWords, state.totalLevels, state.totalBonus + 1)
                 )
-                TurnResult(next, if (golden) "golden" else "bonus", "Бонусное слово! +$coins монет", coins)
+                val rewarded = applyAchievementRewards(catalog, state, next)
+                TurnResult(rewarded, if (golden) "golden" else "bonus", "Бонусное слово! +$coins монет", coins)
             }
             else -> TurnResult(state, "error", "Такого слова нет в задании")
         }
@@ -143,10 +145,19 @@ object GameEngine {
     }
 
     fun nextLevel(catalog: GameCatalog, state: GameState): GameState {
-        if (!state.levelCompleted) return state
-        val reward = 9
+        if (!state.levelCompleted || state.isGoldenLevel || state.isSecretLevel) return state
+        // Do not pay a second time or move past the final catalog level.
+        val levelKey = "L${state.levelIndex}"
+        if (levelKey in state.completedLevelIds) return state.copy(levelCompleted = false)
         val nextIndex = (state.levelIndex + 1).coerceAtMost(catalog.levels.lastIndex)
-        return state.copy(
+        val petLevelBonus = when (state.selectedPet) {
+            "cat", "axolotl", "turtle", "starwhale" -> 2
+            "penguin", "dolphin", "fox", "owl", "robot" -> 1
+            "littlegriffin" -> 3
+            else -> 0
+        }
+        val reward = 9 + GameEngineAdvanced.streakBonus(state) + petLevelBonus
+        val next = state.copy(
             levelIndex = nextIndex,
             coins = state.coins + reward,
             totalCoinsEarned = state.totalCoinsEarned + reward,
@@ -155,8 +166,28 @@ object GameEngine {
             found = emptySet(),
             foundBonus = emptySet(),
             levelCompleted = false,
-            achievements = state.achievements + unlocked(state.totalWords, state.totalLevels + 1, state.totalBonus),
-            pendingChests = state.pendingChests + PendingChest("level-${state.totalLevels + 1}-${state.levelIndex}", if ((state.totalLevels + 1) % 5 == 0) "gold" else "silver")
+            levelRewarded = false,
+            hintsUsedThisLevel = false,
+            hintedCells = emptySet(),
+            goldenWord = "",
+            goldenFound = false,
+            combo = 0,
+            completedLevelIds = state.completedLevelIds + levelKey,
+            pendingChests = if (state.pendingChests.any { it.id == levelKey }) state.pendingChests else
+                state.pendingChests + PendingChest(levelKey, if ((state.totalLevels + 1) % 5 == 0) "gold" else "silver")
+        )
+        return applyAchievementRewards(catalog, state, next)
+    }
+
+    private fun applyAchievementRewards(catalog: GameCatalog, previous: GameState, candidate: GameState): GameState {
+        val earned = unlocked(candidate.totalWords, candidate.totalLevels, candidate.totalBonus)
+        val newlyEarned = earned - previous.achievements
+        if (newlyEarned.isEmpty()) return candidate.copy(achievements = candidate.achievements + earned)
+        val reward = catalog.achievements.filter { it.id in newlyEarned }.sumOf { it.reward.coerceAtLeast(0) }
+        return candidate.copy(
+            achievements = candidate.achievements + earned,
+            coins = candidate.coins + reward,
+            totalCoinsEarned = candidate.totalCoinsEarned + reward
         )
     }
 

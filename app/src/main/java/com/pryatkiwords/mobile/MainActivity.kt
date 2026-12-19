@@ -269,12 +269,14 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             repeat(cols) { col ->
                                 val key = (row + crossword.minRow) to (col + crossword.minCol)
                                 val letter = crossword.cells[key]
-                                val revealed = letter != null && crossword.placements.any { placement ->
+                                val cellKey = "${key.first},${key.second}"
+                                val hinted = cellKey in game.hintedCells
+                                val revealed = letter != null && (hinted || crossword.placements.any { placement ->
                                     placement.word in game.found && (0 until placement.word.length).any { i ->
                                         (if (placement.vertical) placement.row + i else placement.row) == key.first &&
                                             (if (placement.vertical) placement.col else placement.col + i) == key.second
                                     }
-                                }
+                                })
                                 Box(
                                     Modifier.size(cellSize).clip(RoundedCornerShape(5.dp))
                                         .background(if (letter == null) Color.Transparent else if (revealed) Color(0xFF278F98) else Color(0xFF211E3D))
