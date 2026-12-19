@@ -92,7 +92,7 @@ object GameFeatures {
                 s = s.copy(coins=s.coins+reward,totalCoinsEarned=s.totalCoinsEarned+reward)
             }
             if (list.isNotEmpty() && list.all { it.progress >= it.target || it.claimed } && !j.optBoolean(if (weekly) "weeklyBonusClaimed" else "dailyBonusClaimed")) {
-                val bonus = if (weekly) 100 else 25
+                val bonus = if (weekly) 100 else 10
                 s = s.copy(coins=s.coins+bonus,totalCoinsEarned=s.totalCoinsEarned+bonus)
                 j.put(if (weekly) "weeklyBonusClaimed" else "dailyBonusClaimed",true)
             }
@@ -116,22 +116,16 @@ object GameFeatures {
         return next to "Получено: +$coins монет и +$hints подсказки"
     }
     fun spin(state: GameState): Pair<GameState,String> {
-        val cost = 50
-        if (state.coins < cost) return state to "Для вращения нужно 50 монет"
+        val cost = 10
+        if (state.coins < cost) return state to "Для вращения нужно 10 монет"
         val j = read(state)
-        val roll = Random.nextInt(100)
-        val next = when {
-            roll < 45 -> state.copy(coins=state.coins-cost+Random.nextInt(20,61))
-            roll < 75 -> state.copy(coins=state.coins-cost,hints=state.hints+Random.nextInt(1,3))
-            roll < 92 -> state.copy(coins=state.coins-cost,revealHints=state.revealHints+1)
-            else -> {
-                val petId = listOf("fox","cat","owl","panda","penguin","turtle").firstOrNull { it !in state.ownedPets }
-                if (petId != null) state.copy(coins=state.coins-cost,ownedPets=state.ownedPets+petId)
-                else state.copy(coins=state.coins-cost+120)
-            }
-        }
+        val reveal = Random.nextBoolean()
+        val amount = Random.nextInt(1,4)
+        val next = if (reveal) state.copy(coins=state.coins-cost,revealHints=state.revealHints+amount)
+            else state.copy(coins=state.coins-cost,hints=state.hints+amount)
         j.put("rouletteSpins",j.optInt("rouletteSpins")+1)
-        val message = when { roll < 45 -> "Монеты выпали на рулетке!"; roll < 75 -> "Подсказки получены!"; roll < 92 -> "Получена открывающая подсказка!"; else -> if (next.ownedPets.size>state.ownedPets.size) "Новый питомец в коллекции!" else "Дубликат обменян на 120 монет" }
+        j.put("rouletteActions",j.optInt("rouletteActions")+1)
+        val message = if (reveal) "Открывающие подсказки: +$amount" else "Подсказки: +$amount"
         return write(next,j) to message
     }
     fun buyWinterSnow(state: GameState): Pair<GameState,String> {
@@ -197,7 +191,7 @@ object GameFeatures {
         j.put("selectedEventItems",JSONArray(set)); return write(state,j)
     }
     fun achievementIds(state: GameState): Set<String> {
-        val spins = rouletteCount(state)
+        val spins = read(state).optInt("rouletteActions",rouletteCount(state))
         return buildSet {
             if (state.totalCoinsEarned >= 50) add("coins_50")
             if (state.totalCoinsEarned >= 200) add("coins_200")
@@ -235,7 +229,8 @@ object GameFeatures {
         j.put("winterSnowOwned",source.optBoolean("winterSnowOwned",j.optBoolean("winterSnowOwned")))
         j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))
         source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }\n        source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }\n        j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))\n        j.put("framesCollectionRewardClaimed",source.optBoolean("framesCollectionRewardClaimed",false))\n        source.optJSONArray("worldQuestsClaimed")?.let { j.put("worldQuestsClaimed",it) }
-        j.put("rouletteSpins",source.optInt("totalSpinsCount",source.optInt("totalRouletteSpins",j.optInt("rouletteSpins"))))
+        j.put("rouletteSpins",source.optInt("totalRouletteSpins",j.optInt("rouletteSpins")))
+        j.put("rouletteActions",source.optInt("totalSpinsCount",j.optInt("rouletteActions")) )
         source.optString("crosswordSkin","").takeIf { it.isNotBlank() }?.let { j.put("crosswordSkin",it) }
         j.put("eventCurrency",source.optInt("eventCurrency",j.optInt("eventCurrency")))
         val mission=source.optJSONObject("dailyMissions")
