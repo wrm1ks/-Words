@@ -170,20 +170,24 @@ object GameEngine {
         val coins: Int
         val hints: Int
         var message: String
+        var bonusCoins = 0
+        var petBonusCoins = 0
         when (chest.kind) {
             "gold" -> { coins = kotlin.random.Random.nextInt(100, 201); hints = kotlin.random.Random.nextInt(1, 3); message = "Золотой сундук: +$coins монет и +$hints подсказки" }
             "secret" -> {
                 coins = kotlin.random.Random.nextInt(350, 601); hints = 0
                 val frame = catalog.frames.firstOrNull { !it.shopOnly && it.id !in state.ownedFrames }
                 if (frame != null) { next = next.copy(ownedFrames = next.ownedFrames + frame.id); message = "Секретный сундук: +$coins монет и рамка «${frame.name}»" }
-                else message = "Секретный сундук: +${coins + 150} монет"
-                val pet = catalog.pets.firstOrNull { it.id !in next.ownedPets }
-                if (pet != null && kotlin.random.Random.nextFloat() < .65f) { next = next.copy(ownedPets = next.ownedPets + pet.id); message += " · питомец ${pet.name}" }
+                else { bonusCoins = 150; message = "Секретный сундук: +${coins + bonusCoins} монет · все рамки собраны" }
+                if (kotlin.random.Random.nextFloat() < .65f) {
+                    val pet = catalog.pets.firstOrNull { it.id !in next.ownedPets }
+                    if (pet != null) { next = next.copy(ownedPets = next.ownedPets + pet.id); message += " · питомец ${pet.name}" }
+                    else { petBonusCoins = 100; message += " · +100 монет за повторную находку" }
+                }
             }
             else -> { coins = kotlin.random.Random.nextInt(35, 81); hints = if (kotlin.random.Random.nextFloat() < .35f) 1 else 0; message = "Сундук: +$coins монет" + if (hints > 0) " и +1 подсказка" else "" }
         }
-        val bonusCoins = if (chest.kind == "secret" && catalog.frames.none { !it.shopOnly && it.id !in state.ownedFrames }) 150 else 0
-        val total = coins + bonusCoins
+        val total = coins + bonusCoins + petBonusCoins
         next = next.copy(coins = next.coins + total, hints = next.hints + hints, totalCoinsEarned = next.totalCoinsEarned + total)
         return TurnResult(next, "chest", message, total)
     }
