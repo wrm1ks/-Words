@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE, ACHIEVEMENTS, CHESTS }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES }
 
 private val Void = Color(0xFF080714)
 private val Deep = Color(0xFF111027)
@@ -80,10 +80,21 @@ private fun WordsApp(catalog: GameCatalog) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var toast by remember { mutableStateOf("") }
     var showImportDialog by remember { mutableStateOf(false) }
-    fun update(next: GameState) { game = next; GameStorage.save(context, next) }
+    fun update(next: GameState) {
+        var enriched = next
+        val wordsDelta = (next.totalWords - game.totalWords).coerceAtLeast(0)
+        val levelsDelta = (next.totalLevels - game.totalLevels).coerceAtLeast(0)
+        val bonusDelta = (next.totalBonus - game.totalBonus).coerceAtLeast(0)
+        if (wordsDelta > 0) enriched = GameFeatures.progress(enriched, "words", wordsDelta)
+        if (levelsDelta > 0) enriched = GameFeatures.progress(enriched, "levels", levelsDelta)
+        if (bonusDelta > 0) enriched = GameFeatures.progress(enriched, "bonus", bonusDelta)
+        enriched = GameFeatures.ensure(enriched)
+        game = enriched
+        GameStorage.save(context, enriched)
+    }
     LaunchedEffect(Unit) {
         val today = java.time.LocalDate.now().toString()
-        val updatedStreak = GameEngineAdvanced.updateStreak(game, today)
+        val updatedStreak = GameFeatures.ensure(GameEngineAdvanced.updateStreak(game, today))
         if (updatedStreak != game) update(updatedStreak)
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
@@ -112,6 +123,7 @@ private fun WordsApp(catalog: GameCatalog) {
                             onProfile = { screen = Screen.PROFILE },
                             onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onChests = { screen = Screen.CHESTS },
+                            onFeatures = { screen = Screen.FEATURES },
                             onGolden = {
                                 val result = GameEngineAdvanced.startGoldenLevel(catalog, game, java.time.LocalDate.now().toString())
                                 if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
@@ -127,6 +139,7 @@ private fun WordsApp(catalog: GameCatalog) {
                         Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                     }
                 }
                 if (screen != Screen.PLAY) BottomBar(screen) { screen = it }
@@ -142,7 +155,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         item {
@@ -225,6 +238,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
             }
         }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
+        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы · зимний сезон", Modifier.fillMaxWidth(), onFeatures) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
 }
