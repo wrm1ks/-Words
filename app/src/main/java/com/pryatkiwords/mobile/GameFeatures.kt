@@ -233,10 +233,29 @@ object GameFeatures {
         val selected=source.optString("selectedTitle",source.optString("activeTitle",""))
         if (selected.isNotBlank()) j.put("selectedTitle",selected)
         j.put("winterSnowOwned",source.optBoolean("winterSnowOwned",j.optBoolean("winterSnowOwned")))
-        j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))\n        source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }\n        source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }\n        j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))\n        j.put("framesCollectionRewardClaimed",source.optBoolean("framesCollectionRewardClaimed",false))\n        source.optJSONArray("worldQuestsClaimed")?.let { j.put("worldQuestsClaimed",it) }
+        j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))
+        source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }\n        source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }\n        j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))\n        j.put("framesCollectionRewardClaimed",source.optBoolean("framesCollectionRewardClaimed",false))\n        source.optJSONArray("worldQuestsClaimed")?.let { j.put("worldQuestsClaimed",it) }
         j.put("rouletteSpins",source.optInt("totalSpinsCount",source.optInt("totalRouletteSpins",j.optInt("rouletteSpins"))))
+        source.optString("crosswordSkin","").takeIf { it.isNotBlank() }?.let { j.put("crosswordSkin",it) }
+        j.put("eventCurrency",source.optInt("eventCurrency",j.optInt("eventCurrency")))
         val mission=source.optJSONObject("dailyMissions")
-        if (mission!=null) j.put("browserDailyMissions",mission)
+        if (mission!=null) {
+            j.put("browserDailyMissions",mission)
+            val oldList=mission.optJSONArray("list")
+            if (oldList!=null) {
+                val converted=JSONArray()
+                for (i in 0 until oldList.length()) {
+                    val item=oldList.optJSONObject(i) ?: continue
+                    converted.put(JSONObject().put("id",item.optString("type")+"|"+i)
+                        .put("title",item.optString("title")).put("target",item.optInt("target",1))
+                        .put("progress",item.optInt("progress",0)).put("reward",item.optInt("rewardCoins",0))
+                        .put("claimed",item.optBoolean("claimed")))
+                }
+                j.put("dailyTasks",converted)
+                j.put("dailyKey",mission.optString("date",dayKey()))
+                j.put("dailyBonusClaimed",mission.optBoolean("bonusClaimed",false))
+            }
+        }
         return write(state,j)
     }
 }
