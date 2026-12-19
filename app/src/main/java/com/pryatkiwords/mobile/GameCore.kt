@@ -153,7 +153,7 @@ object GameEngine {
         GameEngineAdvanced.advanceAfterCompletion(catalog, state)
 
     internal fun applyAchievementRewards(catalog: GameCatalog, previous: GameState, candidate: GameState): GameState {
-        val earned = candidate.achievements + unlocked(candidate.totalWords, candidate.totalLevels, candidate.totalBonus)
+        val earned = candidate.achievements + unlocked(candidate.totalWords, candidate.totalLevels, candidate.totalBonus) + GameFeatures.achievementIds(candidate) + (if (!candidate.hintsUsedThisLevel && candidate.levelCompleted) setOf("no_hints") else emptySet())
         val newlyEarned = earned - previous.achievements
         if (newlyEarned.isEmpty()) return candidate.copy(achievements = earned)
         val reward = catalog.achievements.filter { it.id in newlyEarned }.sumOf { it.reward.coerceAtLeast(0) }
@@ -313,7 +313,7 @@ object GameStorage {
             activeBonus=o.optJSONArray("activeBonus")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
             streak=o.optInt("streak",0).coerceAtLeast(0), lastPlayedDate=o.optString("lastPlayedDate",""), streakFreezes=o.optInt("streakFreezes",1).coerceIn(0,2),
             lastDailyClaim=o.optLong("lastDailyClaim",0L), dailyStreak=o.optInt("dailyStreak",0).coerceAtLeast(0), totalDailyClaims=o.optInt("totalDailyClaims",0).coerceAtLeast(0),
-            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), savedMainJson=o.optString("savedMainJson",""), featureStateJson=o.optString("featureStateJson",""),
+            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), savedMainJson=if (o.has("savedMainJson")) o.optString("savedMainJson","") else o.optJSONObject("_savedMain")?.toString().orEmpty(), featureStateJson=o.optString("featureStateJson",""),
             soundEnabled=o.optBoolean("soundEnabled",true), vibrationEnabled=o.optBoolean("vibrationEnabled",true), tutorialSeen=o.optBoolean("tutorialSeen",false)
         )
     }
