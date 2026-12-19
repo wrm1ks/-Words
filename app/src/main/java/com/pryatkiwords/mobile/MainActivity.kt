@@ -93,6 +93,9 @@ private fun WordsApp(catalog: GameCatalog) {
         if (levelsDelta > 0 && !next.hintsUsedThisLevel) enriched = GameFeatures.progress(enriched, "no_hints", levelsDelta)
         enriched = GameFeatures.ensure(enriched)
         enriched = GameEngine.applyAchievementRewards(catalog, game, enriched)
+        val (rewarded, rewardMessages) = GameWorlds.applyCollectionRewards(catalog, enriched)
+        enriched = rewarded
+        if (rewardMessages.isNotEmpty()) toast = rewardMessages.joinToString(" · ")
         game = enriched
         GameStorage.save(context, enriched)
     }
@@ -128,6 +131,7 @@ private fun WordsApp(catalog: GameCatalog) {
                             onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onChests = { screen = Screen.CHESTS },
                             onFeatures = { screen = Screen.FEATURES },
+                            onWorlds = { screen = Screen.WORLDS },
                             onGolden = {
                                 val result = GameEngineAdvanced.startGoldenLevel(catalog, game, java.time.LocalDate.now().toString())
                                 if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
