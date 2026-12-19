@@ -99,15 +99,22 @@ object GameFeatures {
         }
         return write(s,j)
     }
+    private fun dailyRewardInfo(state: GameState): Pair<Boolean,Int> {
+        if (state.lastDailyClaim <= 0L) return true to 1
+        val last = java.time.Instant.ofEpochMilli(state.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val today = LocalDate.now()
+        val days = java.time.temporal.ChronoUnit.DAYS.between(last,today).toInt()
+        return when { days <= 0 -> false to ((state.dailyStreak % 7)+1); days == 1 -> true to ((state.dailyStreak % 7)+1); else -> true to 1 }
+    }
     fun claimDaily(state: GameState): Pair<GameState,String> {
-        val info = GameEngineAdvanced.dailyRewardInfo(state)
+        val info = dailyRewardInfo(state)
         if (!info.first) return state to "Ежедневная награда уже получена"
         val (coins,hints) = when (info.second) {
             1 -> 40 to 1; 2 -> 55 to 1; 3 -> 70 to 2; 4 -> 85 to 2; 5 -> 100 to 2
             6 -> 130 to 3; else -> 180 to 3
         }
         val next = state.copy(coins=state.coins+coins,totalCoinsEarned=state.totalCoinsEarned+coins,hints=state.hints+hints,
-            lastDailyClaim=System.currentTimeMillis(),dailyStreak=info.second,totalDailyClaims=state.totalDailyClaims+1)
+            lastDailyClaim=System.currentTimeMillis(),dailyStreak=if (info.second == 1 && state.dailyStreak > 0) 1 else info.second,totalDailyClaims=state.totalDailyClaims+1)
         return next to "Получено: +$coins монет и +$hints подсказки"
     }
     fun spin(state: GameState): Pair<GameState,String> {
