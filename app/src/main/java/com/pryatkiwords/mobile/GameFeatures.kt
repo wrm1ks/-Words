@@ -48,14 +48,14 @@ object GameFeatures {
     private fun freshTasks(weekly: Boolean): List<FeatureTask> {
         val defs = if (weekly) listOf(
             Triple("levels","Пройди 7 уровней",7 to 180),
-            Triple("bonus","Найди 20 бонусных слов",20 to 120),
+            Triple("bonus_words","Найди 20 бонусных слов",20 to 120),
             Triple("words","Открой 45 слов",45 to 150)
-        ) else listOf(
-            Triple("levels","Пройди 2 уровня",2 to 45),
-            Triple("bonus","Найди 5 бонусных слов",5 to 30),
-            Triple("words","Открой 12 слов",12 to 35)
-        )
-        return defs.map { (id,title,pair) -> FeatureTask(id,title,pair.first,0,pair.second,false,weekly) }
+        ) else when (Math.floorMod(LocalDate.now().toEpochDay().toInt(),3)) {
+            0 -> listOf(Triple("bonus_words","Найди 3 бонусных слова",3 to 5),Triple("levels","Пройди 1 уровень",1 to 5),Triple("combo","Собери 3 слова подряд",3 to 5))
+            1 -> listOf(Triple("words","Найди 8 слов",8 to 8),Triple("no_hints","Пройди уровень без подсказок",1 to 8),Triple("bonus_words","Найди 5 бонусных слов",5 to 8))
+            else -> listOf(Triple("levels","Пройди 2 уровня",2 to 8),Triple("combo","Собери 5 слов подряд",5 to 8),Triple("no_hints","Пройди 2 уровня без подсказок",2 to 10))
+        }
+        return defs.mapIndexed { i, item -> FeatureTask(item.first+"_"+i,item.second,item.third.first,0,item.third.second,false,weekly) }
     }
     fun ensure(state: GameState): GameState {
         val j = read(state)
@@ -81,7 +81,7 @@ object GameFeatures {
         for (weekly in listOf(false,true)) {
             val key = if (weekly) "weeklyTasks" else "dailyTasks"
             val list = tasks(j,key).map { t ->
-                if (t.id == kind && !t.claimed) t.copy(progress=(t.progress+amount).coerceAtMost(t.target)) else t
+                if (t.id.substringBefore("_") == kind && !t.claimed) t.copy(progress=(t.progress+amount).coerceAtMost(t.target)) else t
             }
             j.put(key,taskArray(list))
             val paid = list.filter { !it.claimed && it.progress >= it.target }
@@ -109,10 +109,8 @@ object GameFeatures {
     fun claimDaily(state: GameState): Pair<GameState,String> {
         val info = dailyRewardInfo(state)
         if (!info.first) return state to "Ежедневная награда уже получена"
-        val (coins,hints) = when (info.second) {
-            1 -> 40 to 1; 2 -> 55 to 1; 3 -> 70 to 2; 4 -> 85 to 2; 5 -> 100 to 2
-            6 -> 130 to 3; else -> 180 to 3
-        }
+        val rewards = listOf(8 to 0,11 to 0,0 to 1,17 to 0,20 to 0,23 to 0,50 to 3,29 to 0,32 to 0,0 to 2,38 to 0,41 to 0,44 to 0,100 to 4,50 to 0,53 to 0,0 to 1,59 to 0,62 to 0,65 to 0,150 to 5,71 to 0,74 to 0,0 to 2,80 to 0,83 to 0,86 to 0,89 to 0,92 to 0,300 to 8)
+        val (coins,hints) = rewards[(info.second-1).coerceIn(0,29)]
         val next = state.copy(coins=state.coins+coins,totalCoinsEarned=state.totalCoinsEarned+coins,hints=state.hints+hints,
             lastDailyClaim=System.currentTimeMillis(),dailyStreak=if (info.second == 1 && state.dailyStreak > 0) 1 else info.second,totalDailyClaims=state.totalDailyClaims+1)
         return next to "Получено: +$coins монет и +$hints подсказки"
@@ -164,6 +162,35 @@ object GameFeatures {
         if ((0 until a.length()).none { a.optString(it)==id }) a.put(id)
         j.put("ownedTitles",a); return write(state,j)
     }
+    fun achievementIds(state: GameState): Set<String> {
+        val spins = rouletteCount(state)
+        return buildSet {
+            if (state.totalCoinsEarned >= 50) add("coins_50")
+            if (state.totalCoinsEarned >= 200) add("coins_200")
+            if (state.totalCoinsEarned >= 500) add("coins_500")
+            if (state.totalCoinsEarned >= 2000) add("coins_2000")
+            if (state.streak >= 3) add("streak_3")
+            if (state.streak >= 7) add("streak_7")
+            if (state.streak >= 14) add("streak_14")
+            if (spins >= 10) add("spin_10")
+            if (spins >= 50) add("spin_50")
+            if (spins >= 100) add("spin_100")
+            if (state.maxCombo >= 10) add("combo_10")
+            if (state.totalGoldenFound >= 5) add("golden_5")
+            if (state.totalGoldenFound >= 20) add("golden_20")
+            if (state.totalLevels >= 50) add("levels_50")
+            if (state.totalLevels >= 75) add("level_75")
+            if (state.totalLevels >= 100) add("level_100")
+            if (state.totalBonus >= 100) add("bonus_100")
+            if (state.totalBonus >= 250) add("bonus_250")
+            if (state.totalWords >= 1000) add("words_1000")
+            if (state.totalWords >= 2000) add("words_2000")
+            if (state.totalRevealsUsed >= 10) add("reveal_10")
+            if (state.totalRevealsUsed >= 50) add("reveal_50")
+            if (state.totalDailyClaims >= 7) add("daily_7")
+        }
+    }
+
     fun importBrowserFields(state: GameState, raw: String): GameState {
         val source=runCatching { JSONObject(raw) }.getOrNull() ?: return ensure(state)
         val j=read(ensure(state))
@@ -172,7 +199,7 @@ object GameFeatures {
         val selected=source.optString("selectedTitle",source.optString("activeTitle",""))
         if (selected.isNotBlank()) j.put("selectedTitle",selected)
         j.put("winterSnowOwned",source.optBoolean("winterSnowOwned",j.optBoolean("winterSnowOwned")))
-        j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))
+        j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))\n        source.optJSONArray("ownedEventItems")?.let { j.put("ownedEventItems",it) }\n        source.optJSONArray("selectedEventItems")?.let { j.put("selectedEventItems",it) }\n        j.put("petsCollectionRewardClaimed",source.optBoolean("petsCollectionRewardClaimed",false))\n        j.put("framesCollectionRewardClaimed",source.optBoolean("framesCollectionRewardClaimed",false))\n        source.optJSONArray("worldQuestsClaimed")?.let { j.put("worldQuestsClaimed",it) }
         j.put("rouletteSpins",source.optInt("totalSpinsCount",source.optInt("totalRouletteSpins",j.optInt("rouletteSpins"))))
         val mission=source.optJSONObject("dailyMissions")
         if (mission!=null) j.put("browserDailyMissions",mission)
