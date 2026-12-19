@@ -3,6 +3,12 @@ package com.pryatkiwords.mobile
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +27,9 @@ fun FrameArtwork(
     circular: Boolean = false
 ) {
     val color = frameColor(frameId)
+    val animated = frameId in setOf("cosmic","prism","inferno","stardust","emerald","royalblue")
+    val transition = rememberInfiniteTransition(label = "frameParticles")
+    val phase by transition.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(2600), repeatMode = RepeatMode.Restart), label = "particlePhase")
     Canvas(modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -50,6 +59,20 @@ fun FrameArtwork(
             if (frameId in setOf("inferno","stardust","prism","cosmic","nebula")) {
                 drawLine(particleColor.copy(alpha = .7f), Offset(point.x*w-radius*1.8f,point.y*h), Offset(point.x*w+radius*1.8f,point.y*h), radius*.35f)
                 drawLine(particleColor.copy(alpha = .7f), Offset(point.x*w,point.y*h-radius*1.8f), Offset(point.x*w,point.y*h+radius*1.8f), radius*.35f)
+            }
+        }
+        if (animated) {
+            val count = if (frameId == "inferno") 12 else 8
+            repeat(count) { i ->
+                val x = ((i * 37f / count) + phase * (if (i % 2 == 0) 24f else -18f) + 100f) % 100f
+                val y = ((i * 61f / count) + phase * (if (i % 2 == 0) -28f else 20f) + 100f) % 100f
+                val particle = when(frameId) {
+                    "inferno" -> Color(0xFFFF9A63)
+                    "prism" -> listOf(Color(0xFF67E8F9),Color(0xFFF0ABFC),Color(0xFFC4B5FD))[i%3]
+                    "emerald" -> Color(0xFF86EFAC)
+                    else -> Color.White
+                }
+                drawCircle(particle.copy(alpha=.45f + .4f * (1f-kotlin.math.abs(phase-.5f)*2f)), w*.018f, Offset(w*x/100f,h*y/100f))
             }
         }
         if (frameId == "royal" || frameId == "royalblue") {
