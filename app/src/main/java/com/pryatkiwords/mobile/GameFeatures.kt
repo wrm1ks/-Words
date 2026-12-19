@@ -83,7 +83,7 @@ object GameFeatures {
         for (weekly in listOf(false,true)) {
             val key = if (weekly) "weeklyTasks" else "dailyTasks"
             val list = tasks(j,key).map { t ->
-                if (t.id.substringBefore("|") == kind && !t.claimed) t.copy(progress=(t.progress+amount).coerceAtMost(t.target)) else t
+                if (t.id.substringBefore("|") == kind && !t.claimed) t.copy(progress=(if (kind == "combo") maxOf(t.progress,amount) else t.progress+amount).coerceAtMost(t.target)) else t
             }
             j.put(key,taskArray(list))
             val paid = list.filter { !it.claimed && it.progress >= it.target }
