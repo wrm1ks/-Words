@@ -55,7 +55,19 @@ data class GameState(
     val achievements: Set<String> = emptySet(),
     val playerName: String = "Игрок",
     val levelCompleted: Boolean = false,
-    val pendingChests: List<PendingChest> = emptyList()
+    val pendingChests: List<PendingChest> = emptyList(),
+    val combo: Int = 0, val maxCombo: Int = 0,
+    val uniqueBonusWords: Set<String> = emptySet(), val uniqueGoldenWords: Set<String> = emptySet(),
+    val totalGoldenFound: Int = 0, val hintsUsedThisLevel: Boolean = false,
+    val hintedCells: Set<String> = emptySet(), val revealHints: Int = 0, val totalRevealsUsed: Int = 0,
+    val levelRewarded: Boolean = false, val goldenWord: String = "", val goldenFound: Boolean = false,
+    val isGoldenLevel: Boolean = false, val goldenLevelIndex: Int = -1, val goldenLevelDate: String = "",
+    val isSecretLevel: Boolean = false, val secretMilestone: Int = 0, val secretCompleted: Set<Int> = emptySet(),
+    val activeLetters: List<String> = emptyList(), val activeWords: List<String> = emptyList(), val activeBonus: List<String> = emptyList(),
+    val streak: Int = 0, val lastPlayedDate: String = "", val streakFreezes: Int = 1,
+    val lastDailyClaim: Long = 0L, val dailyStreak: Int = 0, val totalDailyClaims: Int = 0,
+    val completedLevelIds: Set<String> = emptySet(), val bookFoundWords: Set<String> = emptySet(),
+    val savedMainJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false
 ) {
     val playerLevel: Int get() = xp / 100 + 1
     val levelXp: Int get() = xp % 100
@@ -76,21 +88,20 @@ object GameEngine {
     }
 
     fun submit(catalog: GameCatalog, state: GameState, raw: String): TurnResult {
-        val word = raw.trim().uppercase()
+        val word = raw.trim().uppercase(java.util.Locale("ru"))
         if (word.length < 2) return TurnResult(state, "error", "Слишком короткое слово")
         if (word in state.found || word in state.foundBonus) return TurnResult(state, "error", "Это слово уже найдено")
-        val level = catalog.levels.getOrNull(state.levelIndex) ?: return TurnResult(state, "error", "Все уровни пройдены!")
+        val level = GameEngineAdvanced.currentLevel(catalog, state) ?: return TurnResult(state, "error", "Все уровни пройдены!")
         if (!canBuild(word, level.letters)) return TurnResult(state, "error", "В слове нет нужных букв")
         return when {
             word in level.words -> {
                 val found = state.found + word
                 val completed = found.size >= level.words.size
                 val next = state.copy(
-                    found = found,
-                    totalWords = state.totalWords + 1,
-                    xp = state.xp + 10,
-                    petXp = addPetXp(state, 10),
-                    levelCompleted = completed,
+                    found = found, totalWords = state.totalWords + 1, xp = state.xp + 10,
+                    petXp = addPetXp(state, 10), levelCompleted = completed,
+                    combo = state.combo + 1, maxCombo = maxOf(state.maxCombo, state.combo + 1),
+                    bookFoundWords = state.bookFoundWords + word,
                     achievements = state.achievements + unlocked(state.totalWords + 1, state.totalLevels, state.totalBonus)
                 )
                 TurnResult(next, if (completed) "complete" else "correct", if (completed) "Уровень пройден!" else "Отлично! +10 XP")
@@ -103,24 +114,29 @@ object GameEngine {
                     else -> 0
                 }
                 val petBonus = if (state.selectedPet.isBlank()) 0 else basePetBonus + ((petLevel(state, state.selectedPet) - 1) / 3)
-                val coins = 3 + petBonus
+                val golden = word == state.goldenWord
+                val base = if (golden) 15 else 3
+                val coins = kotlin.math.round(base * GameEngineAdvanced.comboMultiplier(state.combo) * (if (state.isGoldenLevel) 3.0 else 1.0)).toInt() + petBonus
                 val next = state.copy(
-                    foundBonus = state.foundBonus + word,
-                    coins = state.coins + coins,
-                    xp = state.xp + 5,
-                    petXp = addPetXp(state, 5),
-                    totalBonus = state.totalBonus + 1,
+                    foundBonus = state.foundBonus + word, coins = state.coins + coins,
+                    xp = state.xp + 5, petXp = addPetXp(state, 5),
+                    totalBonus = state.totalBonus + if (word !in state.uniqueBonusWords) 1 else 0,
                     totalCoinsEarned = state.totalCoinsEarned + coins,
+                    uniqueBonusWords = state.uniqueBonusWords + word,
+                    uniqueGoldenWords = if (golden) state.uniqueGoldenWords + word else state.uniqueGoldenWords,
+                    totalGoldenFound = state.totalGoldenFound + if (golden && word !in state.uniqueGoldenWords) 1 else 0,
+                    goldenFound = state.goldenFound || golden, bookFoundWords = state.bookFoundWords + word,
+                    combo = state.combo + 1, maxCombo = maxOf(state.maxCombo, state.combo + 1),
                     achievements = state.achievements + unlocked(state.totalWords, state.totalLevels, state.totalBonus + 1)
                 )
-                TurnResult(next, "bonus", "Бонусное слово! +$coins монет", coins)
+                TurnResult(next, if (golden) "golden" else "bonus", "Бонусное слово! +$coins монет", coins)
             }
             else -> TurnResult(state, "error", "Такого слова нет в задании")
         }
     }
 
     fun useHint(catalog: GameCatalog, state: GameState): TurnResult {
-        val level = catalog.levels.getOrNull(state.levelIndex) ?: return TurnResult(state, "error", "Нет доступных уровней")
+        val level = GameEngineAdvanced.currentLevel(catalog, state) ?: return TurnResult(state, "error", "Нет доступных уровней")
         val nextWord = level.words.firstOrNull { it !in state.found } ?: return TurnResult(state, "info", "Все слова уже открыты")
         val next = if (state.hints > 0) state.copy(hints = state.hints - 1) else if (state.coins >= 5) state.copy(coins = state.coins - 5) else return TurnResult(state, "error", "Нужны подсказки или 5 монет")
         return TurnResult(next, "hint", "Попробуй слово: $nextWord")
@@ -237,6 +253,18 @@ object GameStorage {
         put("selectedPet", s.selectedPet); put("selectedFrame", s.selectedFrame); put("achievements", JSONArray(s.achievements.toList()))
         put("playerName", s.playerName); put("levelCompleted", s.levelCompleted)
         put("pendingChests", JSONArray().apply { s.pendingChests.forEach { chest -> put(JSONObject().apply { put("id", chest.id); put("kind", chest.kind); put("earnedAt", chest.earnedAt) }) } })
+        put("engineVersion",2); put("combo",s.combo); put("maxCombo",s.maxCombo)
+        put("uniqueBonusWords",JSONArray(s.uniqueBonusWords)); put("uniqueGoldenWords",JSONArray(s.uniqueGoldenWords))
+        put("totalGoldenFound",s.totalGoldenFound); put("hintsUsedThisLevel",s.hintsUsedThisLevel); put("hintedCells",JSONArray(s.hintedCells))
+        put("revealHints",s.revealHints); put("totalRevealsUsed",s.totalRevealsUsed); put("levelRewarded",s.levelRewarded)
+        put("goldenWord",s.goldenWord); put("goldenFound",s.goldenFound); put("isGoldenLevel",s.isGoldenLevel)
+        put("goldenLevelIndex",s.goldenLevelIndex); put("goldenLevelDate",s.goldenLevelDate); put("isSecretLevel",s.isSecretLevel)
+        put("secretMilestone",s.secretMilestone); put("secretCompleted",JSONArray(s.secretCompleted))
+        put("activeLetters",JSONArray(s.activeLetters)); put("activeWords",JSONArray(s.activeWords)); put("activeBonus",JSONArray(s.activeBonus))
+        put("streak",s.streak); put("lastPlayedDate",s.lastPlayedDate); put("streakFreezes",s.streakFreezes)
+        put("lastDailyClaim",s.lastDailyClaim); put("dailyStreak",s.dailyStreak); put("totalDailyClaims",s.totalDailyClaims)
+        put("completedLevelIds",JSONArray(s.completedLevelIds)); put("bookFoundWords",JSONArray(s.bookFoundWords))
+        put("savedMainJson",s.savedMainJson); put("soundEnabled",s.soundEnabled); put("vibrationEnabled",s.vibrationEnabled); put("tutorialSeen",s.tutorialSeen)
     }
 
     private fun fromJson(o: JSONObject): GameState {
@@ -262,7 +290,22 @@ object GameStorage {
             achievements = set("achievements"),
             playerName = o.optString("playerName", "Игрок").ifBlank { "Игрок" },
             levelCompleted = o.optBoolean("levelCompleted", false),
-            pendingChests = o.optJSONArray("pendingChests")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { chest -> val id = chest.optString("id"); val kind = chest.optString("kind", "silver"); if (id.isBlank() || kind !in setOf("silver", "gold", "secret")) null else PendingChest(id, kind, chest.optLong("earnedAt", 0L)) } } } ?: emptyList()
+            pendingChests = o.optJSONArray("pendingChests")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { chest -> val id = chest.optString("id"); val kind = chest.optString("kind", "silver"); if (id.isBlank() || kind !in setOf("silver", "gold", "secret")) null else PendingChest(id, kind, chest.optLong("earnedAt", 0L)) } } } ?: emptyList(),
+            combo=o.optInt("combo",0).coerceAtLeast(0), maxCombo=o.optInt("maxCombo",0).coerceAtLeast(0),
+            uniqueBonusWords=set("uniqueBonusWords"), uniqueGoldenWords=set("uniqueGoldenWords"),
+            totalGoldenFound=o.optInt("totalGoldenFound",0).coerceAtLeast(0), hintsUsedThisLevel=o.optBoolean("hintsUsedThisLevel",false),
+            hintedCells=set("hintedCells"), revealHints=o.optInt("revealHints",0).coerceAtLeast(0), totalRevealsUsed=o.optInt("totalRevealsUsed",0).coerceAtLeast(0),
+            levelRewarded=o.optBoolean("levelRewarded",false), goldenWord=o.optString("goldenWord",""), goldenFound=o.optBoolean("goldenFound",false),
+            isGoldenLevel=o.optBoolean("isGoldenLevel",false), goldenLevelIndex=o.optInt("goldenLevelIndex",-1), goldenLevelDate=o.optString("goldenLevelDate",""),
+            isSecretLevel=o.optBoolean("isSecretLevel",false), secretMilestone=o.optInt("secretMilestone",0).coerceAtLeast(0),
+            secretCompleted=o.optJSONArray("secretCompleted")?.let { a -> (0 until a.length()).map { a.optInt(it) }.toSet() } ?: emptySet(),
+            activeLetters=o.optJSONArray("activeLetters")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+            activeWords=o.optJSONArray("activeWords")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+            activeBonus=o.optJSONArray("activeBonus")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+            streak=o.optInt("streak",0).coerceAtLeast(0), lastPlayedDate=o.optString("lastPlayedDate",""), streakFreezes=o.optInt("streakFreezes",1).coerceIn(0,2),
+            lastDailyClaim=o.optLong("lastDailyClaim",0L), dailyStreak=o.optInt("dailyStreak",0).coerceAtLeast(0), totalDailyClaims=o.optInt("totalDailyClaims",0).coerceAtLeast(0),
+            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), savedMainJson=o.optString("savedMainJson",""),
+            soundEnabled=o.optBoolean("soundEnabled",true), vibrationEnabled=o.optBoolean("vibrationEnabled",true), tutorialSeen=o.optBoolean("tutorialSeen",false)
         )
     }
 }

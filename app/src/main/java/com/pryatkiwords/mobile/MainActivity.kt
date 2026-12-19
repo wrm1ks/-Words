@@ -198,7 +198,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
 
 @Composable
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
-    val level = catalog.levels.getOrNull(game.levelIndex) ?: return
+    val level = GameEngineAdvanced.currentLevel(catalog, game) ?: return
     val crossword = remember(game.levelIndex, level.words) { CrosswordBuilder.build(level.words) }
     var selected by remember(game.levelIndex) { mutableStateOf(emptyList<Int>()) }
     var shuffled by remember(game.levelIndex) { mutableStateOf(level.letters.indices.toList().shuffled()) }
