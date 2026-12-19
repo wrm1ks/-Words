@@ -342,8 +342,21 @@ fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
                 }
             }
         } }
-        item { FeaturePanel("🌌 СЕЗОННЫЕ СОБЫТИЯ","Зимний сезон") {
-            Text("Зимний эффект и сезонная витрина доступны в этом обновлении. Сезонные награды сохраняются в профиле.",color=Color(0xFFAAA6C9),fontSize=11.sp)
+        item { FeaturePanel("🌌 СЕЗОННЫЕ СОБЫТИЯ","Зимний сезон и ранее полученные оформления") {
+            Text("Купленные ранее праздничные предметы сохранены. Их можно включать и выключать здесь.",color=Color(0xFFAAA6C9),fontSize=11.sp)
+            val legacyNames = mapOf("party_skin" to "🎉 Праздничная тема меню", "cake_skin" to "🎂 Тема игрового поля", "sparkle_skin" to "✨ Эффект конфетти")
+            val ownedLegacy = GameFeatures.legacyEventItems(game).filter { it in legacyNames.keys }
+            if (ownedLegacy.isEmpty()) {
+                Text("Ранее купленных праздничных оформлений в сохранении нет.",color=Color(0xFFAAA6C9),fontSize=10.sp)
+            } else {
+                val selectedLegacy = GameFeatures.selectedEventItems(game)
+                ownedLegacy.forEach { id ->
+                    Row(Modifier.fillMaxWidth().clickable { onUpdate(GameFeatures.toggleEventItem(game,id)) }.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Text(legacyNames[id] ?: id,color=Color.White,modifier=Modifier.weight(1f),fontSize=11.sp)
+                        Switch(checked=id in selectedLegacy,onCheckedChange={onUpdate(GameFeatures.toggleEventItem(game,id))})
+                    }
+                }
+            }
         } }
     }
 }
