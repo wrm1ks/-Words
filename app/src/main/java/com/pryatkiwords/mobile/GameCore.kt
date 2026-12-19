@@ -113,19 +113,20 @@ object GameEngine {
                 }
             }
             word in level.bonus -> {
-                val basePetBonus = when (state.selectedPet) {
+                // Keep the browser version's fixed bonus table; pet level does not scale coin bonuses.
+                val petBonus = when (state.selectedPet) {
                     "fox", "owl", "robot", "hamster" -> 1
                     "axolotl", "panda", "kitsune", "starwhale", "cloudcat" -> 2
-                    "phoenix", "littlegriffin" -> 3
+                    "phoenix" -> 3
                     else -> 0
                 }
-                val petBonus = if (state.selectedPet.isBlank()) 0 else basePetBonus + ((petLevel(state, state.selectedPet) - 1) / 3)
+                val petXpBonus = if (state.selectedPet in setOf("dragon", "unicorn", "crystaldeer")) 2 else 0
                 val golden = word == GameEngineAdvanced.currentGoldenWord(catalog, state)
                 val base = if (golden) 15 else 3
                 val coins = kotlin.math.round(base * GameEngineAdvanced.comboMultiplier(state.combo) * (if (state.isGoldenLevel) 3.0 else 1.0)).toInt() + petBonus
                 val next = state.copy(
                     foundBonus = state.foundBonus + word, coins = state.coins + coins,
-                    xp = state.xp + if (golden) 20 else 5, petXp = addPetXp(state, 5),
+                    xp = state.xp + (if (golden) 20 else 5) + petXpBonus, petXp = addPetXp(state, 5),
                     totalBonus = state.totalBonus + if (word !in state.uniqueBonusWords) 1 else 0,
                     totalCoinsEarned = state.totalCoinsEarned + coins,
                     uniqueBonusWords = state.uniqueBonusWords + word,
@@ -262,7 +263,22 @@ object GameStorage {
                 selectedFrame = candidate.selectedFrame.takeIf { it in candidate.ownedFrames }.orEmpty()
             )
         }
-        val migrated = GameFeatures.importBrowserFields(state, raw)
+        val normalizedSavedMain = state.savedMainJson.takeIf { it.isNotBlank() }?.let { savedRaw ->
+            runCatching {
+                val legacy = JSONObject(savedRaw)
+                if (legacy.has("letters") || legacy.has("words") || legacy.has("bonus")) {
+                    JSONObject(legacy.toString()).apply {
+                        put("activeLetters", legacy.optJSONArray("letters") ?: JSONArray())
+                        put("activeWords", legacy.optJSONArray("words") ?: JSONArray())
+                        put("activeBonus", legacy.optJSONArray("bonus") ?: JSONArray())
+                        put("currentThemeJson", legacy.optJSONObject("savedTheme")?.toString() ?: legacy.optString("savedTheme", ""))
+                        put("levelCompleted", false)
+                    }.toString()
+                } else savedRaw
+            }.getOrDefault(savedRaw)
+        }.orEmpty()
+        val stateWithSnapshot = state.copy(savedMainJson = normalizedSavedMain)
+        val migrated = GameFeatures.importBrowserFields(stateWithSnapshot, raw)
         save(context, migrated)
         return migrated
     }
