@@ -1,6 +1,11 @@
 package com.pryatkiwords.mobile
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -329,7 +334,7 @@ fun SnowfallOverlay(modifier: Modifier = Modifier) {
     val phase by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(4200),repeatMode=RepeatMode.Restart),label="snowPhase")
     Canvas(modifier) {
         repeat(24) { i ->
-            val x = ((i * 43f + kotlin.math.sin((phase * 6.28318f) + i) * 18f) % size.width).coerceIn(2f,size.width-2f)
+            val x = ((i * 43f + kotlin.math.sin(((phase * 6.28318f) + i).toDouble()).toFloat() * 18f) % size.width).coerceIn(2f,size.width-2f)
             val y = ((i * size.height / 24f + phase * size.height) % size.height)
             val radius = 1.5f + (i % 3) * .8f
             drawCircle(Color.White.copy(alpha=.45f + (i%4)*.12f),radius,Offset(x,y))
