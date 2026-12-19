@@ -67,7 +67,7 @@ data class GameState(
     val streak: Int = 0, val lastPlayedDate: String = "", val streakFreezes: Int = 1,
     val lastDailyClaim: Long = 0L, val dailyStreak: Int = 0, val totalDailyClaims: Int = 0,
     val completedLevelIds: Set<String> = emptySet(), val bookFoundWords: Set<String> = emptySet(),
-    val savedMainJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false
+    val savedMainJson: String = "", val featureStateJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false
 ) {
     val playerLevel: Int get() = xp / 100 + 1
     val levelXp: Int get() = xp % 100
@@ -247,8 +247,9 @@ object GameStorage {
                 selectedFrame = candidate.selectedFrame.takeIf { it in candidate.ownedFrames }.orEmpty()
             )
         }
-        save(context, state)
-        return state
+        val migrated = GameFeatures.importBrowserFields(state, raw)
+        save(context, migrated)
+        return migrated
     }
 
     private fun toJson(s: GameState) = JSONObject().apply {
@@ -272,7 +273,7 @@ object GameStorage {
         put("streak",s.streak); put("lastPlayedDate",s.lastPlayedDate); put("streakFreezes",s.streakFreezes)
         put("lastDailyClaim",s.lastDailyClaim); put("dailyStreak",s.dailyStreak); put("totalDailyClaims",s.totalDailyClaims)
         put("completedLevelIds",JSONArray(s.completedLevelIds)); put("bookFoundWords",JSONArray(s.bookFoundWords))
-        put("savedMainJson",s.savedMainJson); put("soundEnabled",s.soundEnabled); put("vibrationEnabled",s.vibrationEnabled); put("tutorialSeen",s.tutorialSeen)
+        put("savedMainJson",s.savedMainJson); put("featureStateJson",s.featureStateJson); put("soundEnabled",s.soundEnabled); put("vibrationEnabled",s.vibrationEnabled); put("tutorialSeen",s.tutorialSeen)
     }
 
     private fun fromJson(o: JSONObject): GameState {
@@ -312,7 +313,7 @@ object GameStorage {
             activeBonus=o.optJSONArray("activeBonus")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
             streak=o.optInt("streak",0).coerceAtLeast(0), lastPlayedDate=o.optString("lastPlayedDate",""), streakFreezes=o.optInt("streakFreezes",1).coerceIn(0,2),
             lastDailyClaim=o.optLong("lastDailyClaim",0L), dailyStreak=o.optInt("dailyStreak",0).coerceAtLeast(0), totalDailyClaims=o.optInt("totalDailyClaims",0).coerceAtLeast(0),
-            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), savedMainJson=o.optString("savedMainJson",""),
+            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), savedMainJson=o.optString("savedMainJson",""), featureStateJson=o.optString("featureStateJson",""),
             soundEnabled=o.optBoolean("soundEnabled",true), vibrationEnabled=o.optBoolean("vibrationEnabled",true), tutorialSeen=o.optBoolean("tutorialSeen",false)
         )
     }
