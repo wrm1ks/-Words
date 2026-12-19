@@ -126,7 +126,7 @@ object GameFeatures {
         return next to "Получено: +$coins монет и +$hints подсказки"
     }
     fun spin(state: GameState, multiplier: Int = 1): Pair<GameState,String> {
-        val spins = multiplier.coerceIn(1, 5)
+        val spins = multiplier.coerceIn(1, 10)
         val cost = spins * 10
         if (state.coins < cost) return state to "Для вращения нужно $cost монет"
         val j = read(state)
@@ -293,6 +293,7 @@ object GameFeatures {
 fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
     var weekly by remember { mutableStateOf(false) }
     var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
+    var rouletteMultiplier by remember { mutableIntStateOf(1) }
     val tasks=GameFeatures.getTasks(game,weekly)
     val todayClaimed=game.lastDailyClaim>0 && java.time.Instant.ofEpochMilli(game.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate()==LocalDate.now()
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp),contentPadding=PaddingValues(top=20.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -314,9 +315,16 @@ fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
                 if(task.claimed || task.progress>=task.target) Text("✓ Выполнено",color=Color(0xFF63E4E8),fontSize=11.sp)
             }
         }
-        item { FeaturePanel("🎰 РУЛЕТКА","Вращений: ${GameFeatures.rouletteCount(game)} · Стоимость: 10 монет") {
-            Text("Награда: монеты, подсказки, открывающие подсказки или питомец.",color=Color(0xFFAAA6C9),fontSize=11.sp)
-            Button(onClick={val (s,msg)=GameFeatures.spin(game);onUpdate(s);notify(msg)},enabled=game.coins>=10){Text("Крутить за 10 🪙")}
+        item { FeaturePanel("🎰 РУЛЕТКА","Вращений: ${GameFeatures.rouletteCount(game)} · 10 монет за прокрут") {
+            Text("Выбери количество прокруток. Каждая даёт 1–3 подсказки 💡 или открывающих подсказок 🔍.",color=Color(0xFFAAA6C9),fontSize=11.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
+                listOf(1,2,3,5,10).forEach { n ->
+                    FilterChip(selected=rouletteMultiplier==n,onClick={rouletteMultiplier=n},label={Text("×$n")})
+                }
+            }
+            Button(onClick={val (s,msg)=GameFeatures.spin(game,rouletteMultiplier);onUpdate(s);notify(msg)},enabled=game.coins>=rouletteMultiplier*10){
+                Text("Крутить ×$rouletteMultiplier · ${rouletteMultiplier*10} 🪙")
+            }
         } }
         item { FeaturePanel("❄️ ЗИМНИЙ МАГАЗИН","Особый сезонный эффект") {
             Text(if(GameFeatures.snowOwned(game)) "Снегопад куплен" else "Снегопад на экране победы — 500 монет",color=Color(0xFFAAA6C9),fontSize=11.sp)
