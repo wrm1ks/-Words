@@ -87,8 +87,9 @@ private fun WordsApp(catalog: GameCatalog) {
         val bonusDelta = (next.totalBonus - game.totalBonus).coerceAtLeast(0)
         if (wordsDelta > 0) enriched = GameFeatures.progress(enriched, "words", wordsDelta)
         if (levelsDelta > 0) enriched = GameFeatures.progress(enriched, "levels", levelsDelta)
-        if (bonusDelta > 0) enriched = GameFeatures.progress(enriched, "bonus", bonusDelta)
+        if (bonusDelta > 0) enriched = GameFeatures.progress(enriched, "bonus_words", bonusDelta)
         enriched = GameFeatures.ensure(enriched)
+        enriched = GameEngine.applyAchievementRewards(catalog, game, enriched)
         game = enriched
         GameStorage.save(context, enriched)
     }
