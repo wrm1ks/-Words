@@ -1,5 +1,6 @@
 package com.pryatkiwords.mobile
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -314,5 +316,21 @@ private fun FeaturePanel(title:String,subtitle:String,content:@Composable Column
         Text(title,color=Color(0xFFFFD477),fontWeight=FontWeight.Black,fontSize=12.sp)
         Text(subtitle,color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
         content()
+    }
+}
+
+@Composable
+fun SnowfallOverlay(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "winterSnow")
+    val phase by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(4200),repeatMode=RepeatMode.Restart),label="snowPhase")
+    Canvas(modifier) {
+        repeat(24) { i ->
+            val x = ((i * 43f + kotlin.math.sin((phase * 6.28318f) + i) * 18f) % size.width).coerceIn(2f,size.width-2f)
+            val y = ((i * size.height / 24f + phase * size.height) % size.height)
+            val radius = 1.5f + (i % 3) * .8f
+            drawCircle(Color.White.copy(alpha=.45f + (i%4)*.12f),radius,Offset(x,y))
+            drawLine(Color.White.copy(alpha=.35f),Offset(x-radius*2,y),Offset(x+radius*2,y),.8f)
+            drawLine(Color.White.copy(alpha=.35f),Offset(x,y-radius*2),Offset(x,y+radius*2),.8f)
+        }
     }
 }
