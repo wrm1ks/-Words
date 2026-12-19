@@ -73,8 +73,9 @@ object GameFeatures {
         if (j.optString("weeklyKey") != weekKey()) {
             j.put("weeklyKey",weekKey()); j.put("weeklyTasks",taskArray(freshTasks(true))); j.put("weeklyBonusClaimed",false); changed = true
         }
-        if (!j.has("ownedTitles")) { j.put("ownedTitles",JSONArray(listOf("novice"))); changed = true }
-        if (!j.has("selectedTitle")) { j.put("selectedTitle","novice"); changed = true }
+        if (!j.has("ownedTitles")) { j.put("ownedTitles",JSONArray(listOf("starter"))); changed = true }
+        if (!j.has("selectedTitle")) { j.put("selectedTitle","starter"); changed = true }
+        if (j.optString("selectedTitle") == "novice") { j.put("selectedTitle","starter"); changed = true }
         if (!j.has("winterSnowOwned")) { j.put("winterSnowOwned",false); j.put("winterSnowEnabled",false); changed = true }
         if (!j.has("rouletteSpins")) { j.put("rouletteSpins",0); changed = true }
         return if (changed) write(state,j) else state
@@ -247,7 +248,7 @@ object GameFeatures {
         val owned=source.optJSONArray("ownedTitles") ?: source.optJSONArray("titles")
         if (owned!=null) j.put("ownedTitles",owned)
         val selected=source.optString("selectedTitle",source.optString("activeTitle",""))
-        if (selected.isNotBlank()) j.put("selectedTitle",selected)
+        if (selected.isNotBlank()) j.put("selectedTitle",if (selected=="novice") "starter" else selected)
         j.put("winterSnowOwned",source.optBoolean("winterSnowOwned",j.optBoolean("winterSnowOwned")))
         j.put("winterSnowEnabled",source.optBoolean("winterSnowEnabled",j.optBoolean("winterSnowEnabled")))
         // Preserve browser-only settings and in-progress hint timer even before their native UI is ported.
