@@ -104,7 +104,23 @@ private fun WordsApp(catalog: GameCatalog) {
                     label = "navigation"
                 ) { target ->
                     when (target) {
-                        Screen.HOME -> HomeScreen(catalog, game, { screen = Screen.PLAY }, { screen = Screen.COLLECTION }, { screen = Screen.SHOP }, { screen = Screen.PROFILE }, { screen = Screen.ACHIEVEMENTS }, { screen = Screen.CHESTS })
+                        Screen.HOME -> HomeScreen(
+                            catalog, game,
+                            onPlay = { screen = Screen.PLAY },
+                            onCollection = { screen = Screen.COLLECTION },
+                            onShop = { screen = Screen.SHOP },
+                            onProfile = { screen = Screen.PROFILE },
+                            onAchievements = { screen = Screen.ACHIEVEMENTS },
+                            onChests = { screen = Screen.CHESTS },
+                            onGolden = {
+                                val result = GameEngineAdvanced.startGoldenLevel(catalog, game, java.time.LocalDate.now().toString())
+                                if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
+                            },
+                            onSecret = {
+                                val result = GameEngineAdvanced.startSecretLevel(catalog, game)
+                                if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
+                            }
+                        )
                         Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
                         Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
@@ -126,7 +142,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         item {
@@ -196,6 +212,18 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                 FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
             }
         }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val goldenPlayedToday = game.goldenLevelDate == java.time.LocalDate.now().toString()
+                val secretMilestone = GameEngineAdvanced.availableSecretMilestone(game)
+                FeatureTile("🏆", "Золотой уровень", if (goldenPlayedToday) "Уже пройден сегодня" else "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
+                FeatureTile("🌀", "Секретный портал", when {
+                    game.savedMainJson.isNotBlank() -> "Продолжи текущее испытание"
+                    secretMilestone > 0 -> "Открыт этап $secretMilestone"
+                    else -> "Каждые 5 обычных уровней"
+                }, Modifier.weight(1f), onSecret)
+            }
+        }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
@@ -205,8 +233,8 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     val level = GameEngineAdvanced.currentLevel(catalog, game) ?: return
     val crossword = remember(game.levelIndex, level.words) { CrosswordBuilder.build(level.words) }
-    var selected by remember(game.levelIndex) { mutableStateOf(emptyList<Int>()) }
-    var shuffled by remember(game.levelIndex) { mutableStateOf(level.letters.indices.toList().shuffled()) }
+    var selected by remember(game.levelIndex, level.letters, level.words, game.isGoldenLevel, game.isSecretLevel) { mutableStateOf(emptyList<Int>()) }
+    var shuffled by remember(game.levelIndex, level.letters, game.isGoldenLevel, game.isSecretLevel) { mutableStateOf(level.letters.indices.toList().shuffled()) }
     val selectedWord = selected.joinToString("") { level.letters[it] }
     val latestSelectedWord by rememberUpdatedState(selectedWord)
     val latestGame by rememberUpdatedState(game)
@@ -249,7 +277,16 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = Lilac, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text("ГЛАВА ${game.levelIndex + 1}", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                val secretPending = GameEngineAdvanced.isSecretCompletionPending(game)
+                Text(
+                    when {
+                        game.isGoldenLevel -> "🏆 ЗОЛОТОЙ УРОВЕНЬ"
+                        game.isSecretLevel || secretPending -> "🌀 СЕКРЕТНОЕ ИСПЫТАНИЕ"
+                        else -> "ГЛАВА ${game.levelIndex + 1}"
+                    },
+                    color = if (game.isGoldenLevel || game.isSecretLevel || secretPending) Gold else Aqua,
+                    fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp
+                )
                 Text("Собери слова", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
             }
             CoinPill(game.coins)
@@ -299,17 +336,42 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 }
             }
             if (game.levelCompleted) {
+                val secretPending = GameEngineAdvanced.isSecretCompletionPending(game)
+                val specialFinished = game.isGoldenLevel || secretPending
+                val isLastMainLevel = !specialFinished && game.levelIndex >= catalog.levels.lastIndex
                 Box(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
                         .background(Brush.horizontalGradient(listOf(Color(0xFF287C79), Color(0xFF5142A0))))
-                        .clickable {
-                            onUpdate(GameEngine.nextLevel(catalog, game))
+                        .clickable(enabled = !isLastMainLevel) {
+                            val nextState = if (specialFinished) {
+                                GameEngineAdvanced.finishSpecialAndReturn(game).state
+                            } else {
+                                GameEngine.nextLevel(catalog, game)
+                            }
+                            onUpdate(nextState)
                             selected = emptyList()
-                            shuffled = catalog.levels.getOrNull(game.levelIndex + 1)?.letters?.indices?.toList()?.shuffled() ?: emptyList()
+                            val nextLevel = GameEngineAdvanced.currentLevel(catalog, nextState)
+                            shuffled = nextLevel?.letters?.indices?.toList()?.shuffled() ?: emptyList()
+                            notify(
+                                when {
+                                    game.isGoldenLevel -> "Золотой уровень завершён, основной прогресс восстановлен"
+                                    secretPending -> "Секретная награда получена, основной прогресс восстановлен"
+                                    isLastMainLevel -> "Все уровни пройдены!"
+                                    else -> "Следующий уровень открыт"
+                                }
+                            )
                         }.padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("УРОВЕНЬ ПРОЙДЕН • СЛЕДУЮЩИЙ  →", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                    Text(
+                        when {
+                            game.isGoldenLevel -> "ЗАВЕРШИТЬ ЗОЛОТОЙ УРОВЕНЬ  →"
+                            secretPending -> "ЗАБРАТЬ СЕКРЕТНУЮ НАГРАДУ  →"
+                            isLastMainLevel -> "ВСЕ УРОВНИ ПРОЙДЕНЫ"
+                            else -> "УРОВЕНЬ ПРОЙДЕН • СЛЕДУЮЩИЙ  →"
+                        },
+                        color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp
+                    )
                 }
             }
         }
