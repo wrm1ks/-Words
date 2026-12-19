@@ -66,7 +66,8 @@ data class GameState(
     val activeLetters: List<String> = emptyList(), val activeWords: List<String> = emptyList(), val activeBonus: List<String> = emptyList(),
     val streak: Int = 0, val lastPlayedDate: String = "", val streakFreezes: Int = 1,
     val lastDailyClaim: Long = 0L, val dailyStreak: Int = 0, val totalDailyClaims: Int = 0,
-    val completedLevelIds: Set<String> = emptySet(), val bookFoundWords: Set<String> = emptySet(),\n    val worldQuestsClaimed: Set<String> = emptySet(), val petsCollectionRewardClaimed: Boolean = false, val framesCollectionRewardClaimed: Boolean = false,
+    val completedLevelIds: Set<String> = emptySet(), val bookFoundWords: Set<String> = emptySet(),
+    val worldQuestsClaimed: Set<String> = emptySet(), val petsCollectionRewardClaimed: Boolean = false, val framesCollectionRewardClaimed: Boolean = false,
     val savedMainJson: String = "", val featureStateJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false
 ) {
     val playerLevel: Int get() = xp / 100 + 1
@@ -307,7 +308,8 @@ object GameStorage {
         put("activeLetters",JSONArray(s.activeLetters)); put("activeWords",JSONArray(s.activeWords)); put("activeBonus",JSONArray(s.activeBonus))
         put("streak",s.streak); put("lastPlayedDate",s.lastPlayedDate); put("streakFreezes",s.streakFreezes)
         put("lastDailyClaim",s.lastDailyClaim); put("dailyStreak",s.dailyStreak); put("totalDailyClaims",s.totalDailyClaims)
-        put("completedLevelIds",JSONArray(s.completedLevelIds)); put("bookFoundWords",JSONArray(s.bookFoundWords))\n        put("worldQuestsClaimed",JSONArray(s.worldQuestsClaimed)); put("petsCollectionRewardClaimed",s.petsCollectionRewardClaimed); put("framesCollectionRewardClaimed",s.framesCollectionRewardClaimed)
+        put("completedLevelIds",JSONArray(s.completedLevelIds)); put("bookFoundWords",JSONArray(s.bookFoundWords))
+        put("worldQuestsClaimed",JSONArray(s.worldQuestsClaimed)); put("petsCollectionRewardClaimed",s.petsCollectionRewardClaimed); put("framesCollectionRewardClaimed",s.framesCollectionRewardClaimed)
         put("savedMainJson",s.savedMainJson); put("featureStateJson",s.featureStateJson); put("soundEnabled",s.soundEnabled); put("vibrationEnabled",s.vibrationEnabled); put("tutorialSeen",s.tutorialSeen)
     }
 
@@ -348,7 +350,8 @@ object GameStorage {
             activeBonus=o.optJSONArray("activeBonus")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
             streak=o.optInt("streak",0).coerceAtLeast(0), lastPlayedDate=o.optString("lastPlayedDate",""), streakFreezes=o.optInt("streakFreezes",1).coerceIn(0,2),
             lastDailyClaim=o.optLong("lastDailyClaim",0L), dailyStreak=o.optInt("dailyStreak",0).coerceAtLeast(0), totalDailyClaims=o.optInt("totalDailyClaims",0).coerceAtLeast(0),
-            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), worldQuestsClaimed=set("worldQuestsClaimed"),\n            petsCollectionRewardClaimed=o.optBoolean("petsCollectionRewardClaimed",false), framesCollectionRewardClaimed=o.optBoolean("framesCollectionRewardClaimed",false), savedMainJson=if (o.has("savedMainJson")) o.optString("savedMainJson","") else o.optJSONObject("_savedMain")?.toString().orEmpty(), featureStateJson=o.optString("featureStateJson",""),
+            completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), worldQuestsClaimed=set("worldQuestsClaimed"),
+            petsCollectionRewardClaimed=o.optBoolean("petsCollectionRewardClaimed",false), framesCollectionRewardClaimed=o.optBoolean("framesCollectionRewardClaimed",false), savedMainJson=if (o.has("savedMainJson")) o.optString("savedMainJson","") else o.optJSONObject("_savedMain")?.toString().orEmpty(), featureStateJson=o.optString("featureStateJson",""),
             soundEnabled=o.optBoolean("soundEnabled",true), vibrationEnabled=o.optBoolean("vibrationEnabled",true), tutorialSeen=o.optBoolean("tutorialSeen",false)
         )
     }
