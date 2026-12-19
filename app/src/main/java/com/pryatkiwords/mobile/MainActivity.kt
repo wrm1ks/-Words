@@ -165,94 +165,120 @@ private fun WordsApp(catalog: GameCatalog) {
 
 @Composable
 private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
-    val level = catalog.levels.getOrNull(game.levelIndex)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
+    val petsComplete = game.ownedPets.size >= catalog.pets.size
+    val framesComplete = game.ownedFrames.size >= catalog.frames.size
+    LazyColumn(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF287DEB), Color(0xFF79C9FF), Color(0xFFB5E8FF), Color(0xFF7BCB91)))),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("ПРЯТКИ", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                    Text("W O R D S   •   M O B I L E", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF243E9B), Color(0xFF405FD0)))).border(2.dp, Color.White.copy(.45f), RoundedCornerShape(24.dp)).clickable(onClick = onProfile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFFC28BFF), Color(0xFF6D48D8)))).border(2.dp, Color.White, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                    PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 49.dp)
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(game.playerName.ifBlank { "Игрок" }, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                    Text("Ур. \${game.playerLevel} • \${rankName(game.playerLevel)}", color = Color(0xFFE5DCFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    ProgressBar(game.levelXp / 100f, Color(0xFFFFD84D))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("🪙  ${game.coins}", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                    Text("МОНЕТЫ", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text("🪙 \${game.coins}", color = Color(0xFFFFE36E), fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text("МОНЕТЫ", color = Color.White.copy(.8f), fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
         item {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xFF6549B8), Color(0xFF332B72), Color(0xFF14516A)))).border(1.dp, Lilac.copy(.35f), RoundedCornerShape(30.dp)).padding(20.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("ТВОЯ ВСЕЛЕННАЯ СЛОВ", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                            Text("Уровень ${game.levelIndex + 1}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
-                            Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
-                        }
-                        Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(76.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 48.dp) }
-                            if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
-                            else Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(.5f), CircleShape))
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("ОПЫТ ИГРОКА", color = Lilac, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("${game.levelXp} / 100 XP", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    ProgressBar(game.levelXp / 100f, Aqua)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniStat("🏆", "${game.totalLevels}", "УРОВНЕЙ", Modifier.weight(1f))
-                        MiniStat("🔤", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
-                        MiniStat("💎", "${game.totalBonus}", "БОНУСОВ", Modifier.weight(1f))
-                    }
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Column(Modifier.weight(1f).heightIn(min = 104.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFFB8D5FF), Color(0xFF7E9FF4)))).border(2.dp, Color.White.copy(.8f), RoundedCornerShape(22.dp)).clickable(onClick = onFeatures).padding(12.dp), verticalArrangement = Arrangement.Center) {
+                    Text("📋  ЗАДАНИЯ", color = Color(0xFF252F80), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                    Text("Рулетка • титулы • бонусы", color = Color(0xFF303A8B), fontSize = 10.sp)
+                    Text("Открыть задания  ›", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                }
+                Column(Modifier.weight(1f).heightIn(min = 104.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFFFFE5A0), Color(0xFFFFB94E)))).border(2.dp, Color.White.copy(.85f), RoundedCornerShape(22.dp)).clickable(onClick = onChests).padding(12.dp), verticalArrangement = Arrangement.Center) {
+                    Text("🎁  СУНДУКИ", color = Color(0xFF74400E), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                    Text("\${game.pendingChests.size} наград ждут", color = Color(0xFF855016), fontSize = 10.sp)
+                    Text("Открыть  ›", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Eyebrow("ПРОДОЛЖИТЬ ПРИКЛЮЧЕНИЕ")
-                Box(Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(23.dp)).clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF9A70FF), Color(0xFF6151D7), Color(0xFF397EAC)))).clickable(onClick = onPlay).padding(horizontal = 20.dp, vertical = 19.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("ИГРАТЬ", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("Собери слова из букв", color = Color.White.copy(.8f), fontSize = 12.sp)
-                        }
-                        Text("✦", color = Gold, fontSize = 34.sp)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(Color(0xFF6655D8), Color(0xFF4438A8), Color(0xFF292C86)))).border(2.dp, Color.White.copy(.75f), RoundedCornerShape(28.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ТВОЁ ПРИКЛЮЧЕНИЕ", color = Color(0xFFE2D9FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                        Text("Мир слов", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                        Text("Уровень \${game.levelIndex + 1}", color = Color.White.copy(.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
+                    Box(Modifier.size(86.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE9A8), Color(0xFF9B80F4), Color(0xFF5141B4)))).border(3.dp, Color.White.copy(.8f), CircleShape), contentAlignment = Alignment.Center) {
+                        PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 65.dp)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("ПРОГРЕСС УРОВНЕЙ", color = Color(0xFFE4DEFF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("\${game.totalLevels} пройдено", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                ProgressBar((game.totalLevels.toFloat() / catalog.levels.size.coerceAtLeast(1)).coerceIn(0f, 1f), Color(0xFFFFD85A))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    MiniStat("🔤", "\${game.totalWords}", "СЛОВА", Modifier.weight(1f))
+                    MiniStat("⭐", "\${game.totalBonus}", "БОНУСЫ", Modifier.weight(1f))
+                    MiniStat("🏆", "\${game.achievements.size}", "НАГРАДЫ", Modifier.weight(1f))
                 }
             }
         }
         item {
-            Eyebrow("ТВОИ ВОЗМОЖНОСТИ")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureTile("🐾", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
-                FeatureTile("✨", "Магазин", "Редкие предметы", Modifier.weight(1f), onShop)
+            Box(Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(26.dp)).clip(RoundedCornerShape(26.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFFFE45C), Color(0xFFFFB72D), Color(0xFFFF8E24)))).border(3.dp, Color.White.copy(.9f), RoundedCornerShape(26.dp)).clickable(onClick = onPlay).padding(horizontal = 18.dp, vertical = 17.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("▶", color = Color.White, fontSize = 32.sp)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text("ИГРАТЬ", color = Color(0xFF7B3A13), fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("Продолжить • уровень \${game.levelIndex + 1}", color = Color(0xFF8A4B1B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("✦", color = Color.White, fontSize = 31.sp)
+                }
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureTile("🏆", "Достижения", "${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
-                FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                FeatureTile("🏅", "Золотой уровень", "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
+                FeatureTile("🌀", "Секретный портал", if (game.savedMainJson.isNotBlank()) "Продолжить испытание" else "Особые испытания", Modifier.weight(1f), onSecret)
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val goldenPlayedToday = game.goldenLevelDate == java.time.LocalDate.now().toString()
-                val secretMilestone = GameEngineAdvanced.availableSecretMilestone(game)
-                FeatureTile("🏆", "Золотой уровень", if (goldenPlayedToday) "Уже пройден сегодня" else "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
-                FeatureTile("🌀", "Секретный портал", when {
-                    game.savedMainJson.isNotBlank() -> "Продолжи текущее испытание"
-                    secretMilestone > 0 -> "Открыт этап $secretMilestone"
-                    else -> "Каждые 5 обычных уровней"
-                }, Modifier.weight(1f), onSecret)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF3558B9).copy(.92f)).border(2.dp, Color.White.copy(.7f), RoundedCornerShape(22.dp)).clickable(onClick = onWorlds).padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("🗺️", fontSize = 32.sp)
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text("КАРТА МИРОВ", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    Text("\${game.completedLevelIds.size} уровней отмечено • задания миров", color = Color.White.copy(.82f), fontSize = 10.sp)
+                }
+                Text("›", color = Color.White, fontSize = 27.sp)
             }
         }
-        item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
-        item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
-        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы · зимний сезон", Modifier.fillMaxWidth(), onFeatures) }
-        item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FeatureTile("🐾", "Питомцы", "\${game.ownedPets.size} / \${catalog.pets.size} собрано", Modifier.weight(1f), onCollection)
+                FeatureTile("🖼️", "Рамки", "\${game.ownedFrames.size} / \${catalog.frames.size} собрано", Modifier.weight(1f), onCollection)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FeatureTile("🏆", "Достижения", "\${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
+                FeatureTile("✨", "Магазин", "Новые питомцы и рамки", Modifier.weight(1f), onShop)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FeatureTile("🎁", "Сундуки", "\${game.pendingChests.size} наград", Modifier.weight(1f), onChests)
+                FeatureTile("🎯", "События", "Рулетка • титулы • сезон", Modifier.weight(1f), onFeatures)
+            }
+        }
+        item {
+            Text("ПРЯТКИ WORDS • \${catalog.levels.size} уровней • \${catalog.pets.size} питомцев • \${catalog.frames.size} рамок",
+                color = Color(0xFF244C72), fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
-
 @Composable
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     val level = GameEngineAdvanced.currentLevel(catalog, game) ?: return
