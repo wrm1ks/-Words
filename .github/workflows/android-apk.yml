@@ -74,9 +74,15 @@ jobs:
           echo "=== APK package metadata ==="
           "$AAPT" dump badging "$APK" | head -n 3
 
+      - name: Rename APK for download
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/pryatki_words.apk
+          test -s app/build/outputs/apk/release/pryatki_words.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: pryatki-words-mobile-release-signed
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/pryatki_words.apk
           if-no-files-found: error
           retention-days: 30
