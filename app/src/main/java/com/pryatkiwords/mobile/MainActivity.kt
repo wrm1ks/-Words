@@ -81,6 +81,11 @@ private fun WordsApp(catalog: GameCatalog) {
     var toast by remember { mutableStateOf("") }
     var showImportDialog by remember { mutableStateOf(false) }
     fun update(next: GameState) { game = next; GameStorage.save(context, next) }
+    LaunchedEffect(Unit) {
+        val today = java.time.LocalDate.now().toString()
+        val updatedStreak = GameEngineAdvanced.updateStreak(game, today)
+        if (updatedStreak != game) update(updatedStreak)
+    }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(GameStorage.export(game)) } }.onSuccess { toast = "Сохранение экспортировано" }.onFailure { toast = "Не удалось сохранить файл" }
     }
@@ -203,6 +208,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     var selected by remember(game.levelIndex) { mutableStateOf(emptyList<Int>()) }
     var shuffled by remember(game.levelIndex) { mutableStateOf(level.letters.indices.toList().shuffled()) }
     val selectedWord = selected.joinToString("") { level.letters[it] }
+    val latestSelectedWord by rememberUpdatedState(selectedWord)
+    val latestGame by rememberUpdatedState(game)
     val progress = if (level.words.isEmpty()) 0f else game.found.size.toFloat() / level.words.size
     val density = androidx.compose.ui.platform.LocalDensity.current
     val hitRadius = with(density) { 32.dp.toPx() }
@@ -231,7 +238,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
 
     fun submitSelection() {
         if (selected.isEmpty()) return
-        val result = GameEngine.submit(catalog, game, selectedWord)
+        val wordAtRelease = latestSelectedWord
+        val result = GameEngine.submit(catalog, latestGame, wordAtRelease)
         if (result.kind != "error") onUpdate(result.state)
         notify(result.message)
         selected = emptyList()
@@ -373,8 +381,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 OutlinedButton(onClick = { selected = emptyList() }, modifier = Modifier.weight(1f)) { Text("СБРОС", fontSize = 10.sp) }
                 OutlinedButton(onClick = { shuffled = shuffled.shuffled(); selected = emptyList() }, modifier = Modifier.weight(1f)) { Text("ПЕРЕМЕШАТЬ", fontSize = 10.sp) }
                 Button(onClick = {
-                    val result = GameEngine.useHint(catalog, game)
-                    if (result.kind == "hint") onUpdate(result.state)
+                    val result = GameEngineAdvanced.revealLetter(game, crossword)
+                    if (result.kind == "letter_hint") onUpdate(result.state)
                     notify(result.message)
                 }, modifier = Modifier.weight(1f)) { Text("💡 ${game.hints}", fontSize = 10.sp) }
             }
