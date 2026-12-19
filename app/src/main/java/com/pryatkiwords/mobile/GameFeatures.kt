@@ -55,7 +55,7 @@ object GameFeatures {
             1 -> listOf(Triple("words","Найди 8 слов",8 to 8),Triple("no_hints","Пройди уровень без подсказок",1 to 8),Triple("bonus_words","Найди 5 бонусных слов",5 to 8))
             else -> listOf(Triple("levels","Пройди 2 уровня",2 to 8),Triple("combo","Собери 5 слов подряд",5 to 8),Triple("no_hints","Пройди 2 уровня без подсказок",2 to 10))
         }
-        return defs.mapIndexed { i, item -> FeatureTask(item.first+"_"+i,item.second,item.third.first,0,item.third.second,false,weekly) }
+        return defs.mapIndexed { i, item -> FeatureTask(item.first+"|"+i,item.second,item.third.first,0,item.third.second,false,weekly) }
     }
     fun ensure(state: GameState): GameState {
         val j = read(state)
@@ -81,7 +81,7 @@ object GameFeatures {
         for (weekly in listOf(false,true)) {
             val key = if (weekly) "weeklyTasks" else "dailyTasks"
             val list = tasks(j,key).map { t ->
-                if (t.id.substringBefore("_") == kind && !t.claimed) t.copy(progress=(t.progress+amount).coerceAtMost(t.target)) else t
+                if (t.id.substringBefore("|") == kind && !t.claimed) t.copy(progress=(t.progress+amount).coerceAtMost(t.target)) else t
             }
             j.put(key,taskArray(list))
             val paid = list.filter { !it.claimed && it.progress >= it.target }
@@ -150,17 +150,51 @@ object GameFeatures {
     fun snowOwned(state: GameState)=read(state).optBoolean("winterSnowOwned")
     fun rouletteCount(state: GameState)=read(state).optInt("rouletteSpins")
     fun titles(state: GameState): List<Pair<String,String>> {
-        val j=read(state); val owned=j.optJSONArray("ownedTitles") ?: JSONArray(listOf("novice"))
-        val ids=(0 until owned.length()).map { owned.optString(it) }.toSet()
-        val all=listOf("novice" to "Новичок","wordsmith" to "Словесный мастер","explorer" to "Исследователь","collector" to "Коллекционер","winter" to "Повелитель зимы")
-        return all.filter { it.first in ids || when(it.first) { "wordsmith" -> state.totalWords>=100; "explorer" -> state.totalLevels>=25; "collector" -> state.ownedPets.size>=8; "winter" -> snowOwned(state); else -> true } }
+        val j=read(state)
+        val owned=j.optJSONArray("ownedEventItems") ?: JSONArray()
+        val legacy=(0 until owned.length()).map { owned.optString(it) }.toSet()
+        val selected=selectedTitle(state)
+        val all=listOf(
+            "starter" to "🌱 Новичок",
+            "collector" to "📚 Коллекционер",
+            "master" to "👑 Мастер слов",
+            "streak7" to "🔥 Постоянный",
+            "bonus100" to "⭐ Звёздный охотник",
+            "gold10" to "🥇 Золотой искатель",
+            "spin25" to "🎰 Фортуна",
+            "title_birthday" to "🎈 Именинник",
+            "title_star" to "🎁 Подарочная легенда"
+        )
+        return all.filter { (id,_) -> when(id) {
+            "starter" -> state.totalWords>=1
+            "collector" -> state.bookFoundWords.size>=50
+            "master" -> state.totalLevels>=25
+            "streak7" -> state.streak>=7
+            "bonus100" -> state.totalBonus>=100
+            "gold10" -> state.totalGoldenFound>=10
+            "spin25" -> rouletteCount(state)>=25
+            "title_birthday","title_star" -> id in legacy
+            else -> false
+        } || id==selected }
     }
-    fun selectedTitle(state: GameState)=read(state).optString("selectedTitle","novice")
+    fun selectedTitle(state: GameState)=read(state).optString("selectedTitle","")
     fun selectTitle(state: GameState,id:String):GameState {
-        if (titles(state).none { it.first==id }) return state
-        val j=read(state); j.put("selectedTitle",id); val a=j.optJSONArray("ownedTitles") ?: JSONArray()
-        if ((0 until a.length()).none { a.optString(it)==id }) a.put(id)
-        j.put("ownedTitles",a); return write(state,j)
+        if (id.isNotBlank() && titles(state).none { it.first==id }) return state
+        val j=read(state); j.put("selectedTitle",id); return write(state,j)
+    }
+    fun legacyEventItems(state:GameState):List<String> {
+        val a=read(state).optJSONArray("ownedEventItems") ?: JSONArray()
+        return (0 until a.length()).map { a.optString(it) }
+    }
+    fun selectedEventItems(state:GameState):Set<String> {
+        val a=read(state).optJSONArray("selectedEventItems") ?: JSONArray()
+        return (0 until a.length()).map { a.optString(it) }.toSet()
+    }
+    fun toggleEventItem(state:GameState,id:String):GameState {
+        if (id !in legacyEventItems(state)) return state
+        val j=read(state); val set=selectedEventItems(state).toMutableSet()
+        if (!set.add(id)) set.remove(id)
+        j.put("selectedEventItems",JSONArray(set)); return write(state,j)
     }
     fun achievementIds(state: GameState): Set<String> {
         val spins = rouletteCount(state)
