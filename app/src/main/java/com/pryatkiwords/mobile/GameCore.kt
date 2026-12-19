@@ -247,6 +247,10 @@ object GameStorage {
             val activeBonus = active?.optJSONArray("bonus")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
             val validWords = activeWords.ifEmpty { level.words }
             val validBonus = activeBonus.ifEmpty { level.bonus }
+            val validPetIds = catalog.pets.map { it.id }.toSet()
+            val validFrameIds = catalog.frames.map { it.id }.toSet()
+            val ownedPets = candidate.ownedPets.intersect(validPetIds)
+            val ownedFrames = candidate.ownedFrames.intersect(validFrameIds)
             candidate.copy(
                 levelIndex = idx,
                 activeLetters = activeLetters.ifEmpty { candidate.activeLetters },
@@ -256,11 +260,11 @@ object GameStorage {
                 goldenFound = active?.optBoolean("goldenFound",candidate.goldenFound) ?: candidate.goldenFound,
                 found = candidate.found.intersect(validWords.toSet()),
                 foundBonus = candidate.foundBonus.intersect(validBonus.toSet()),
-                ownedPets = candidate.ownedPets.intersect(catalog.pets.map { it.id }.toSet()),
-                petXp = candidate.petXp.filterKeys { key -> key in catalog.pets.map { it.id }.toSet() }.mapValues { it.value.coerceIn(0, 900) },
-                ownedFrames = candidate.ownedFrames.intersect(catalog.frames.map { it.id }.toSet()),
-                selectedPet = candidate.selectedPet.takeIf { it in candidate.ownedPets }.orEmpty(),
-                selectedFrame = candidate.selectedFrame.takeIf { it in candidate.ownedFrames }.orEmpty()
+                ownedPets = ownedPets,
+                petXp = candidate.petXp.filterKeys { key -> key in validPetIds }.mapValues { it.value.coerceIn(0, 900) },
+                ownedFrames = ownedFrames,
+                selectedPet = candidate.selectedPet.takeIf { it in ownedPets }.orEmpty(),
+                selectedFrame = candidate.selectedFrame.takeIf { it in ownedFrames }.orEmpty()
             )
         }
         val normalizedSavedMain = state.savedMainJson.takeIf { it.isNotBlank() }?.let { savedRaw ->
