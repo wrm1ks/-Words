@@ -89,7 +89,7 @@ private fun WordsApp(catalog: GameCatalog) {
         if (wordsDelta > 0) enriched = GameFeatures.progress(enriched, "words", wordsDelta)
         if (levelsDelta > 0) enriched = GameFeatures.progress(enriched, "levels", levelsDelta)
         if (bonusDelta > 0) enriched = GameFeatures.progress(enriched, "bonus_words", bonusDelta)
-        if (comboDelta > 0) enriched = GameFeatures.progress(enriched, "combo", comboDelta)
+        if (comboDelta > 0) enriched = GameFeatures.progress(enriched, "combo", next.maxCombo)
         if (levelsDelta > 0 && !next.hintsUsedThisLevel) enriched = GameFeatures.progress(enriched, "no_hints", levelsDelta)
         enriched = GameFeatures.ensure(enriched)
         enriched = GameEngine.applyAchievementRewards(catalog, game, enriched)
