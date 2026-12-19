@@ -644,8 +644,7 @@ private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (G
                 Text(if (game.petsCollectionRewardClaimed) "✓ Награда за всех питомцев получена" else "Полная коллекция: +1500 🪙", color = Gold, fontSize = 10.sp)
             }
             items(catalog.pets) { pet ->
-                CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}
-Уровень ${GameEngine.petLevel(game, pet.id)} / 10 • ${GameEngine.petXpProgress(game, pet.id)} / 100 XP" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet, petId = pet.id) {
+                CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}\nУровень ${GameEngine.petLevel(game, pet.id)} / 10 • ${GameEngine.petXpProgress(game, pet.id)} / 100 XP" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet, petId = pet.id) {
                     if (pet.id in game.ownedPets) onUpdate(game.copy(selectedPet = if (game.selectedPet == pet.id) "" else pet.id))
                 }
             }
