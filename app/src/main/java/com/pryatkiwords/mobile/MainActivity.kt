@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE, ACHIEVEMENTS }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE, ACHIEVEMENTS, CHESTS }
 
 private val Void = Color(0xFF080714)
 private val Deep = Color(0xFF111027)
@@ -99,12 +99,13 @@ private fun WordsApp(catalog: GameCatalog) {
                     label = "navigation"
                 ) { target ->
                     when (target) {
-                        Screen.HOME -> HomeScreen(catalog, game, { screen = Screen.PLAY }, { screen = Screen.COLLECTION }, { screen = Screen.SHOP }, { screen = Screen.PROFILE }, { screen = Screen.ACHIEVEMENTS })
+                        Screen.HOME -> HomeScreen(catalog, game, { screen = Screen.PLAY }, { screen = Screen.COLLECTION }, { screen = Screen.SHOP }, { screen = Screen.PROFILE }, { screen = Screen.ACHIEVEMENTS }, { screen = Screen.CHESTS })
                         Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
                         Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
+                        Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
                     }
                 }
                 if (screen != Screen.PLAY) BottomBar(screen) { screen = it }
@@ -120,7 +121,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         item {
@@ -190,6 +191,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                 FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
             }
         }
+        item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
 }
@@ -459,6 +461,30 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
     }
 }
 
+@Composable
+private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        PageHeader("СУНДУКИ", "Награды за пройденные уровни", onBack)
+        CoinPill(game.coins)
+        if (game.pendingChests.isEmpty()) {
+            GlassCard { Text("🎁", fontSize = 42.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center); Text("Пока сундуков нет", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center); Text("Проходи уровни: за каждый ждёт сундук, а каждый пятый — золотой!", color = TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center) }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+                items(game.pendingChests, key = { it.id }) { chest ->
+                    val gold = chest.kind == "gold"; val secret = chest.kind == "secret"
+                    GlassCard { Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (secret) "🌌" else if (gold) "🟨" else "🎁", fontSize = 34.sp)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(if (secret) "Секретный сундук" else if (gold) "Золотой сундук" else "Сундук уровня", color = if (gold || secret) Gold else Color.White, fontWeight = FontWeight.Bold)
+                            Text(if (secret) "Редкие предметы и крупная награда" else if (gold) "100–200 монет и 1–2 подсказки" else "35–80 монет и шанс получить подсказку", color = TextMuted, fontSize = 10.sp)
+                        }
+                        Button(onClick = { val result = GameEngine.openChest(catalog, game, chest.id); onUpdate(result.state); notify(result.message) }) { Text("Открыть") }
+                    } }
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun AchievementsScreen(catalog: GameCatalog, game: GameState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp)) {

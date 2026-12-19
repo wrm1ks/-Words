@@ -8,6 +8,7 @@ data class WordLevel(val letters: List<String>, val words: List<String>, val bon
 data class Pet(val id: String, val emoji: String, val name: String, val desc: String)
 data class Frame(val id: String, val name: String, val emoji: String, val color: String, val price: Int, val shopOnly: Boolean)
 data class Achievement(val id: String, val icon: String, val title: String, val desc: String, val reward: Int)
+data class PendingChest(val id: String, val kind: String, val earnedAt: Long = System.currentTimeMillis())
 
 data class GameCatalog(
     val levels: List<WordLevel>,
@@ -53,7 +54,8 @@ data class GameState(
     val selectedFrame: String = "",
     val achievements: Set<String> = emptySet(),
     val playerName: String = "Игрок",
-    val levelCompleted: Boolean = false
+    val levelCompleted: Boolean = false,
+    val pendingChests: List<PendingChest> = emptyList()
 ) {
     val playerLevel: Int get() = xp / 100 + 1
     val levelXp: Int get() = xp % 100
@@ -137,10 +139,34 @@ object GameEngine {
             found = emptySet(),
             foundBonus = emptySet(),
             levelCompleted = false,
-            achievements = state.achievements + unlocked(state.totalWords, state.totalLevels + 1, state.totalBonus)
+            achievements = state.achievements + unlocked(state.totalWords, state.totalLevels + 1, state.totalBonus),
+            pendingChests = state.pendingChests + PendingChest("level-${state.totalLevels + 1}-${state.levelIndex}", if ((state.totalLevels + 1) % 5 == 0) "gold" else "silver")
         )
     }
 
+    fun openChest(catalog: GameCatalog, state: GameState, chestId: String): TurnResult {
+        val chest = state.pendingChests.firstOrNull { it.id == chestId } ?: return TurnResult(state, "error", "Этот сундук уже открыт")
+        var next = state.copy(pendingChests = state.pendingChests.filterNot { it.id == chestId })
+        val coins: Int
+        val hints: Int
+        var message: String
+        when (chest.kind) {
+            "gold" -> { coins = kotlin.random.Random.nextInt(100, 201); hints = kotlin.random.Random.nextInt(1, 3); message = "Золотой сундук: +$coins монет и +$hints подсказки" }
+            "secret" -> {
+                coins = kotlin.random.Random.nextInt(350, 601); hints = 0
+                val frame = catalog.frames.firstOrNull { !it.shopOnly && it.id !in state.ownedFrames }
+                if (frame != null) { next = next.copy(ownedFrames = next.ownedFrames + frame.id); message = "Секретный сундук: +$coins монет и рамка «${frame.name}»" }
+                else message = "Секретный сундук: +${coins + 150} монет"
+                val pet = catalog.pets.firstOrNull { it.id !in next.ownedPets }
+                if (pet != null && kotlin.random.Random.nextFloat() < .65f) { next = next.copy(ownedPets = next.ownedPets + pet.id); message += " · питомец ${pet.name}" }
+            }
+            else -> { coins = kotlin.random.Random.nextInt(35, 81); hints = if (kotlin.random.Random.nextFloat() < .35f) 1 else 0; message = "Сундук: +$coins монет" + if (hints > 0) " и +1 подсказка" else "" }
+        }
+        val bonusCoins = if (chest.kind == "secret" && catalog.frames.none { !it.shopOnly && it.id !in state.ownedFrames }) 150 else 0
+        val total = coins + bonusCoins
+        next = next.copy(coins = next.coins + total, hints = next.hints + hints, totalCoinsEarned = next.totalCoinsEarned + total)
+        return TurnResult(next, "chest", message, total)
+    }
     fun canBuild(word: String, letters: List<String>): Boolean {
         val pool = letters.groupingBy { it }.eachCount().toMutableMap()
         for (c in word.map { it.toString() }) {
@@ -210,6 +236,7 @@ object GameStorage {
         put("ownedFrames", JSONArray(s.ownedFrames.toList()))
         put("selectedPet", s.selectedPet); put("selectedFrame", s.selectedFrame); put("achievements", JSONArray(s.achievements.toList()))
         put("playerName", s.playerName); put("levelCompleted", s.levelCompleted)
+        put("pendingChests", JSONArray().apply { s.pendingChests.forEach { chest -> put(JSONObject().apply { put("id", chest.id); put("kind", chest.kind); put("earnedAt", chest.earnedAt) }) } })
     }
 
     private fun fromJson(o: JSONObject): GameState {
@@ -234,7 +261,8 @@ object GameStorage {
             selectedFrame = o.optString("selectedFrame", ""),
             achievements = set("achievements"),
             playerName = o.optString("playerName", "Игрок").ifBlank { "Игрок" },
-            levelCompleted = o.optBoolean("levelCompleted", false)
+            levelCompleted = o.optBoolean("levelCompleted", false),
+            pendingChests = o.optJSONArray("pendingChests")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { chest -> val id = chest.optString("id"); val kind = chest.optString("kind", "silver"); if (id.isBlank() || kind !in setOf("silver", "gold", "secret")) null else PendingChest(id, kind, chest.optLong("earnedAt", 0L)) } } } ?: emptyList()
         )
     }
 }
