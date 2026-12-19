@@ -236,10 +236,21 @@ object GameStorage {
         val state = fromJson(json).let { candidate ->
             val idx = candidate.levelIndex.coerceIn(0, catalog.levels.lastIndex)
             val level = catalog.levels[idx]
+            val active = json.optJSONObject("activeLevel")
+            val activeLetters = active?.optJSONArray("letters")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+            val activeWords = active?.optJSONArray("words")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+            val activeBonus = active?.optJSONArray("bonus")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+            val validWords = activeWords.ifEmpty { level.words }
+            val validBonus = activeBonus.ifEmpty { level.bonus }
             candidate.copy(
                 levelIndex = idx,
-                found = candidate.found.intersect(level.words.toSet()),
-                foundBonus = candidate.foundBonus.intersect(level.bonus.toSet()),
+                activeLetters = activeLetters.ifEmpty { candidate.activeLetters },
+                activeWords = activeWords.ifEmpty { candidate.activeWords },
+                activeBonus = activeBonus.ifEmpty { candidate.activeBonus },
+                goldenWord = active?.optString("goldenWord",candidate.goldenWord) ?: candidate.goldenWord,
+                goldenFound = active?.optBoolean("goldenFound",candidate.goldenFound) ?: candidate.goldenFound,
+                found = candidate.found.intersect(validWords.toSet()),
+                foundBonus = candidate.foundBonus.intersect(validBonus.toSet()),
                 ownedPets = candidate.ownedPets.intersect(catalog.pets.map { it.id }.toSet()),
                 petXp = candidate.petXp.filterKeys { key -> key in catalog.pets.map { it.id }.toSet() }.mapValues { it.value.coerceIn(0, 900) },
                 ownedFrames = candidate.ownedFrames.intersect(catalog.frames.map { it.id }.toSet()),
