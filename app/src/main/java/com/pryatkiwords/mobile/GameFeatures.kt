@@ -9,9 +9,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -68,8 +73,12 @@ fun RewardPopup(title: String, subtitle: String, rewards: List<RewardDisplay>, o
 }
 
 data class FeatureTask(val id: String, val title: String, val target: Int, val progress: Int, val reward: Int, val claimed: Boolean, val weekly: Boolean)
+data class DailyReward(val day: Int, val coins: Int, val hints: Int, val icon: String)
+data class DailyCalendarStatus(val canClaim: Boolean, val nextDay: Int, val streak: Int, val claimedDay: Int?)
 
 object GameFeatures {
+    val dailyRewards = listOf(DailyReward(1,8,0,"◈"), DailyReward(2,11,0,"◈"), DailyReward(3,0,1,"💡"), DailyReward(4,17,0,"◈"), DailyReward(5,20,0,"◈"), DailyReward(6,23,0,"◈"), DailyReward(7,50,3,"🎁"), DailyReward(8,29,0,"◈"), DailyReward(9,32,0,"◈"), DailyReward(10,0,2,"💡"), DailyReward(11,38,0,"◈"), DailyReward(12,41,0,"◈"), DailyReward(13,44,0,"◈"), DailyReward(14,100,4,"🎁"), DailyReward(15,50,0,"◈"), DailyReward(16,53,0,"◈"), DailyReward(17,0,1,"💡"), DailyReward(18,59,0,"◈"), DailyReward(19,62,0,"◈"), DailyReward(20,65,0,"◈"), DailyReward(21,150,5,"🎁"), DailyReward(22,71,0,"◈"), DailyReward(23,74,0,"◈"), DailyReward(24,0,2,"💡"), DailyReward(25,80,0,"◈"), DailyReward(26,83,0,"◈"), DailyReward(27,86,0,"◈"), DailyReward(28,89,0,"◈"), DailyReward(29,92,0,"◈"), DailyReward(30,300,8,"👑"))
+
     private fun read(state: GameState) = runCatching { JSONObject(state.featureStateJson.ifBlank { "{}" }) }.getOrDefault(JSONObject())
     private fun write(state: GameState, json: JSONObject) = state.copy(featureStateJson = json.toString())
     private fun tasks(json: JSONObject, key: String): List<FeatureTask> {
@@ -157,8 +166,9 @@ object GameFeatures {
         val lastDate = if (state.lastDailyClaim > 0L) java.time.Instant.ofEpochMilli(state.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate() else null
         val streak = if (lastDate != null && java.time.temporal.ChronoUnit.DAYS.between(lastDate,LocalDate.now()) == 1L) state.dailyStreak+1 else 1
         val rewardDay = ((streak-1)%30)+1
-        val rewards = listOf(8 to 0,11 to 0,0 to 1,17 to 0,20 to 0,23 to 0,50 to 3,29 to 0,32 to 0,0 to 2,38 to 0,41 to 0,44 to 0,100 to 4,50 to 0,53 to 0,0 to 1,59 to 0,62 to 0,65 to 0,150 to 5,71 to 0,74 to 0,0 to 2,80 to 0,83 to 0,86 to 0,89 to 0,92 to 0,300 to 8)
-        val (coins,hints) = rewards[(rewardDay-1).coerceIn(0,29)]
+        val reward = dailyRewards[(rewardDay-1).coerceIn(0,29)]
+        val coins = reward.coins
+        val hints = reward.hints
         val next = state.copy(coins=state.coins+coins,totalCoinsEarned=state.totalCoinsEarned+coins,hints=state.hints+hints,
             lastDailyClaim=System.currentTimeMillis(),dailyStreak=streak,totalDailyClaims=state.totalDailyClaims+1)
         return next to "Получено: +$coins монет и +$hints подсказки"
@@ -198,6 +208,21 @@ object GameFeatures {
         val j=read(state); if (!j.optBoolean("winterSnowOwned")) return state
         j.put("winterSnowEnabled",!j.optBoolean("winterSnowEnabled"))
         return write(state,j)
+    }
+    fun girlyEnabled(state: GameState): Boolean = read(state).optJSONObject("browserSettings")?.optBoolean("girlyMode", false) ?: false
+    fun setGirlyEnabled(state: GameState, enabled: Boolean): GameState {
+        val j = read(state); val settings = j.optJSONObject("browserSettings") ?: JSONObject()
+        settings.put("girlyMode", enabled); j.put("browserSettings", settings); return write(state, j)
+    }
+    fun dailyCalendarStatus(state: GameState): DailyCalendarStatus {
+        if (state.lastDailyClaim <= 0L) return DailyCalendarStatus(true, 1, 1, null)
+        val last = java.time.Instant.ofEpochMilli(state.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val days = java.time.temporal.ChronoUnit.DAYS.between(last, LocalDate.now()).toInt()
+        return when {
+            days <= 0 -> { val next = (state.dailyStreak % 30) + 1; DailyCalendarStatus(false, next, state.dailyStreak, if (next == 1) 30 else next - 1) }
+            days == 1 -> DailyCalendarStatus(true, (state.dailyStreak % 30) + 1, state.dailyStreak + 1, null)
+            else -> DailyCalendarStatus(true, 1, 1, null)
+        }
     }
     fun snowEnabled(state: GameState)=read(state).optBoolean("winterSnowEnabled")
     fun snowOwned(state: GameState)=read(state).optBoolean("winterSnowOwned")
@@ -326,6 +351,82 @@ object GameFeatures {
     }
 }
 
+@Composable
+private fun FeaturePageHeader(title: String, subtitle: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", color = Color(0xFFFFA8C8), fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text(subtitle, color = Color(0xFFAAA6C9), fontSize = 10.sp)
+        }
+    }
+}
+@Composable
+fun WordBookScreen(catalog: GameCatalog, game: GameState, onBack: () -> Unit) {
+    var query by remember { mutableStateOf("") }; var filter by remember { mutableStateOf("all") }; var category by remember { mutableStateOf("Все категории") }
+    val allWords = remember(catalog) { catalog.levels.flatMap { it.words + it.bonus }.distinct().sorted() }
+    val categories = remember(allWords) { allWords.map { wordBookInfo(it).second }.distinct().sorted() }
+    val foundCount = allWords.count { it in game.bookFoundWords }
+    val visible = allWords.filter { w -> (query.isBlank() || w.contains(query.trim(), true)) && (filter == "all" || (filter == "found" && w in game.bookFoundWords) || (filter == "hidden" && w !in game.bookFoundWords)) && (category == "Все категории" || wordBookInfo(w).second == category) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        FeaturePageHeader("КНИГА СЛОВ", "Твоя коллекция открытий", onBack)
+        Text("$foundCount из ${allWords.size} слов · ${if (allWords.isEmpty()) 0 else foundCount * 100 / allWords.size}% коллекции", color = Color(0xFFFFD477), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        LinearProgressIndicator(progress = { if (allWords.isEmpty()) 0f else foundCount.toFloat() / allWords.size }, modifier = Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 10.dp), color = Color(0xFFFFA8C8), trackColor = Color.White.copy(.1f))
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Найти слово") })
+        Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text("Все") })
+            FilterChip(selected = filter == "found", onClick = { filter = "found" }, label = { Text("Найденные") })
+            FilterChip(selected = filter == "hidden", onClick = { filter = "hidden" }, label = { Text("Скрытые") })
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FilterChip(selected = category == "Все категории", onClick = { category = "Все категории" }, label = { Text("Все категории") })
+            categories.forEach { cat -> FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat) }) }
+        }
+        if (visible.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Ничего не найдено", color = Color(0xFFAAA6C9)) }
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(visible, key = { it }) { word ->
+                val isFound = word in game.bookFoundWords; val info = wordBookInfo(word)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(if (isFound) Color(0xFF34213B) else Color(0xFF19172B)).border(1.dp, if (isFound) Color(0xFFFF8FB8).copy(.45f) else Color.White.copy(.07f), RoundedCornerShape(15.dp)).padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text(if (isFound) word else "•••••", color = if (isFound) Color.White else Color(0xFF85819B), fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f)); Text(wordBookRarity(word), color = wordBookRarityColor(word), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    Text(if (isFound) "✨ Открыто в коллекции" else "🔒 Ещё не найдено", color = Color(0xFFAAA6C9), fontSize = 10.sp)
+                    Text("📚 ${info.second}", color = Color(0xFFFFA8C8), fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+                    if (isFound) Text(info.first, color = Color.White.copy(.78f), fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                }
+            }
+        }
+    }
+}
+private fun wordBookInfo(word: String): Pair<String, String> {
+    val known = mapOf("КОМПАС" to ("Прибор для определения сторон света." to "Путешествия"), "КАЛЕНДАРЬ" to ("Система для счёта дней, недель и месяцев." to "Время"), "БИБЛИОТЕКА" to ("Место, где хранят и выдают книги." to "Культура"), "ПЛАНЕТА" to ("Крупное небесное тело, вращающееся вокруг звезды." to "Космос"), "КОМЕТА" to ("Небесное тело, движущееся вокруг Солнца." to "Космос"), "МАТЕРИК" to ("Крупный массив суши." to "География"), "ПРИРОДА" to ("Всё живое и неживое вокруг нас." to "Природа"), "ЗВЕРЁК" to ("Небольшое животное." to "Животные"), "РАСТЕНИЕ" to ("Живой организм, обычно растущий в земле." to "Природа"), "ВОДОПАД" to ("Поток воды, падающий с уступа реки." to "Природа"), "МУЗЕЙ" to ("Место, где хранят исторические и культурные предметы." to "Культура"), "ТЕАТР" to ("Место, где актёры показывают спектакли." to "Культура"), "СКАЗКА" to ("Вымышленная история." to "Литература"), "ФОНАРИК" to ("Небольшой переносной источник света." to "Предметы"), "КОРАБЛИК" to ("Небольшое судно." to "Транспорт"), "МАЯЧОК" to ("Небольшой маяк или сигнальный огонёк." to "Предметы"), "СНЕЖИНКА" to ("Кристалл льда в облаках." to "Погода"), "ПОДАРОК" to ("Вещь, которую дарят." to "Предметы"), "ПУТЕШЕСТВИЕ" to ("Поездка или путь в новые места." to "Путешествия"), "ЗВЕЗДОЧЁТ" to ("Тот, кто наблюдает за звёздами." to "Космос"), "ЛАБИРИНТ" to ("Сложная сеть ходов." to "Загадки"), "ПРИКЛЮЧЕНИЕ" to ("Необычное и интересное событие." to "Путешествия"), "СОКРОВИЩЕ" to ("Очень ценная вещь или клад." to "Сокровища"), "ВОЛШЕБСТВО" to ("Сказочное действие." to "Фантазия"), "ИССЛЕДОВАТЕЛЬ" to ("Человек, который изучает новое." to "Наука"), "КОТ" to ("Домашнее животное семейства кошачьих." to "Животные"), "СОБАКА" to ("Домашнее животное, известное преданностью." to "Животные"), "ЛИСА" to ("Хищное животное с пушистым хвостом." to "Животные"), "СЛОН" to ("Крупное наземное животное с хоботом." to "Животные"), "ЯБЛОКО" to ("Сочный плод яблони." to "Еда"), "СОЛНЦЕ" to ("Звезда, освещающая Землю." to "Космос"), "ЛУНА" to ("Естественный спутник Земли." to "Космос"), "ЗВЕЗДА" to ("Большой раскалённый шар газа в космосе." to "Космос"), "МОРЕ" to ("Часть океана." to "География"), "РЕКА" to ("Естественный поток воды." to "География"), "ГОРА" to ("Высокая форма рельефа." to "География"), "ДОРОГА" to ("Путь для движения людей и транспорта." to "Транспорт"), "ДОМ" to ("Здание для жилья." to "Дом"), "СТОЛ" to ("Предмет мебели с ровной поверхностью." to "Дом"), "КНИГА" to ("Произведение для чтения." to "Культура"), "ЦВЕТОК" to ("Часть растения, часто яркая и ароматная." to "Природа"), "ВЕСНА" to ("Время года между зимой и летом." to "Время"), "ЗИМА" to ("Самое холодное время года." to "Время"), "ЛЕТО" to ("Самое тёплое время года." to "Время"), "ОСЕНЬ" to ("Время года между летом и зимой." to "Время"), "ВОДА" to ("Прозрачная жидкость, необходимая для жизни." to "Природа"), "РАДУГА" to ("Цветная дуга в небе после дождя." to "Погода"), "КАРТА" to ("Изображение местности." to "География"), "ТЕЛЕФОН" to ("Устройство для связи." to "Техника"), "ПИАНИНО" to ("Клавишный музыкальный инструмент." to "Музыка"), "ЧЕМОДАН" to ("Вместительная сумка для поездок." to "Путешествия"), "КОРАБЛЬ" to ("Большое судно для плавания." to "Транспорт"), "ВИНОГРАД" to ("Сочные ягоды, растущие гроздьями." to "Еда"), "ТУМАН" to ("Скопление мелких капель воды у земли." to "Погода"))
+    return known[word] ?: ("Слово из коллекции «Прятки Words». Найди его в уровнях и пополни словарик." to when { word.length <= 3 -> "Короткие слова"; word.length <= 5 -> "Слова средней длины"; else -> "Длинные слова" })
+}
+private fun wordBookHash(word: String): Int = (word.fold(7L) { acc, c -> (acc * 31L + c.code) and 0xFFFFFFFFL } % 100L).toInt()
+private fun wordBookRarity(word: String): String { val n = wordBookHash(word); return when { n < 62 -> "⚪ Обычное"; n < 85 -> "🔵 Редкое"; n < 97 -> "🟣 Эпическое"; else -> "🟡 Легендарное" } }
+private fun wordBookRarityColor(word: String): Color { val n = wordBookHash(word); return when { n < 62 -> Color(0xFF9CA3AF); n < 85 -> Color(0xFF55B9FF); n < 97 -> Color(0xFFBD76FF); else -> Color(0xFFFFD166) } }
+@Composable
+fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
+    val status = GameFeatures.dailyCalendarStatus(game); val todayClaimed = !status.canClaim
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        FeaturePageHeader("ЕЖЕДНЕВНЫЕ НАГРАДЫ", "Календарь на 30 дней", onBack)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF211B3C)).border(1.dp, Color(0xFFFFA8C8).copy(.35f), RoundedCornerShape(20.dp)).padding(14.dp)) {
+            Text("🔥 Серия: ${status.streak} ${when { status.streak % 10 == 1 && status.streak % 100 != 11 -> "день"; status.streak % 10 in 2..4 && status.streak % 100 !in 12..14 -> "дня"; else -> "дней" }}", color = Color(0xFFFFA8C8), fontWeight = FontWeight.Black, fontSize = 16.sp)
+            Text(if (todayClaimed) "Награда за сегодня уже получена" else "Заходи каждый день — награда растёт", color = Color(0xFFAAA6C9), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        LazyVerticalGrid(columns = GridCells.Fixed(5), modifier = Modifier.weight(1f).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+            items(GameFeatures.dailyRewards) { reward ->
+                val claimed = status.claimedDay == reward.day; val past = status.claimedDay?.let { reward.day < it } ?: (reward.day < status.nextDay); val current = !todayClaimed && reward.day == status.nextDay; val jackpot = reward.day == 7 || reward.day == 14 || reward.day == 21 || reward.day == 30
+                val bg = when { claimed -> Color(0xFF3B2947); current -> Color(0xFF59324F); jackpot -> Color(0xFF342A4D); else -> Color(0xFF19172B) }
+                Column(Modifier.aspectRatio(.82f).clip(RoundedCornerShape(13.dp)).background(bg).border(if (current) 2.dp else 1.dp, if (current) Color(0xFFFF8FB8) else Color.White.copy(if (jackpot) .2f else .06f), RoundedCornerShape(13.dp)).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text("ДЕНЬ ${reward.day}", color = if (current || jackpot) Color(0xFFFFA8C8) else Color(0xFFAAA6C9), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text(if (claimed) "✓" else reward.icon, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(vertical = 3.dp))
+                    Text(if (reward.coins > 0) "+${reward.coins}" else "+${reward.hints} 💡", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    if (past && !claimed) Text("✓", color = Color(0xFF63E4A5), fontSize = 8.sp)
+                }
+            }
+        }
+        Button(onClick = { val (updated, message) = GameFeatures.claimDaily(game); onUpdate(updated); notify(message) }, enabled = status.canClaim, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6FA5), disabledContainerColor = Color(0xFF493044))) { Text(if (todayClaimed) "УЖЕ ПОЛУЧЕНО СЕГОДНЯ" else "ЗАБРАТЬ НАГРАДУ", fontWeight = FontWeight.Black) }
+    }
+}
 @Composable
 fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
     LazyColumn(
