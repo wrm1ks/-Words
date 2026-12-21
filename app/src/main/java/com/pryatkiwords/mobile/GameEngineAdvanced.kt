@@ -211,7 +211,7 @@ object GameEngineAdvanced {
         val reward = 9 + streakBonus(state) + petLevelBonus
         val chestExists = state.pendingChests.any { it.id == levelKey }
         val chestKind = if (nextLevelCount > 0 && nextLevelCount % 5 == 0) "gold" else "silver"
-        val cosmeticMilestone = nextLevelCount > 0 && nextLevelCount % 5 == 0
+        val cosmeticMilestone = !alreadyCompleted && nextLevelCount > 0 && nextLevelCount % 5 == 0
         val earnedPet = if (cosmeticMilestone) catalog.pets.firstOrNull { it.id !in state.ownedPets } else null
         val earnedFrame = if (cosmeticMilestone) catalog.frames.firstOrNull { it.id !in state.ownedFrames } else null
         var next = state.copy(
