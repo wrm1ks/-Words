@@ -198,6 +198,7 @@ object GameFeatures {
         val result = spinDetailed(state, multiplier)
         return result.state to result.message
     }
+    // Event currency is persisted inside featureStateJson to preserve existing save compatibility.
     fun newYearCandies(state: GameState): Int = read(state).optInt("newYearCandies",0).coerceAtLeast(0)
     fun addNewYearCandies(state: GameState,amount:Int):GameState {
         if(amount<=0)return state
