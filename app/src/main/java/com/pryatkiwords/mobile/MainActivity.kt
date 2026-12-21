@@ -708,6 +708,7 @@ private fun VictoryMedal(modifier: Modifier = Modifier) {
 }
 
 @Composable
+// Winter event release: full-screen snowfall overlay.
 private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
     val secret = GameEngineAdvanced.isSecretCompletionPending(game)
     val golden = game.isGoldenLevel
