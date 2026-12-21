@@ -284,7 +284,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
         item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.fillMaxWidth(), onFeatures) }
         item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
-        item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+
     }
 }
 
@@ -611,42 +611,48 @@ private fun ProfileStat(symbol: String, value: String, label: String, modifier: 
 @Composable
 private fun VictoryMedal(modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val cx = size.width / 2f
-        val top = size.height * .08f
-        val ribbon = androidx.compose.ui.graphics.Path().apply {
-            moveTo(cx - size.width * .25f, top)
-            lineTo(cx - size.width * .04f, top)
-            lineTo(cx - size.width * .10f, size.height * .48f)
-            lineTo(cx - size.width * .28f, size.height * .40f)
-            close()
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val medalCenter = Offset(cx, h * .65f)
+        // Split enamel ribbons with folded tails.
+        val leftRibbon = androidx.compose.ui.graphics.Path().apply {
+            moveTo(cx - w * .23f, h * .05f); lineTo(cx - w * .035f, h * .05f)
+            lineTo(cx - w * .11f, h * .43f); lineTo(cx - w * .29f, h * .34f); close()
         }
-        val ribbon2 = androidx.compose.ui.graphics.Path().apply {
-            moveTo(cx + size.width * .04f, top)
-            lineTo(cx + size.width * .25f, top)
-            lineTo(cx + size.width * .28f, size.height * .40f)
-            lineTo(cx + size.width * .10f, size.height * .48f)
-            close()
+        val rightRibbon = androidx.compose.ui.graphics.Path().apply {
+            moveTo(cx + w * .035f, h * .05f); lineTo(cx + w * .23f, h * .05f)
+            lineTo(cx + w * .29f, h * .34f); lineTo(cx + w * .11f, h * .43f); close()
         }
-        drawPath(ribbon, Color(0xFF3B8FE8))
-        drawPath(ribbon2, Color(0xFF2471D0))
-        val center = Offset(cx, size.height * .60f)
-        drawCircle(Color(0xFFB96B18), size.width * .29f, center)
-        drawCircle(Color(0xFFFFC64D), size.width * .255f, center)
-        drawCircle(Color(0xFFFFE08A), size.width * .205f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(size.width * .025f))
+        drawPath(leftRibbon, Brush.linearGradient(listOf(Color(0xFF75E7FF), Color(0xFF176DDA))))
+        drawPath(rightRibbon, Brush.linearGradient(listOf(Color(0xFF3188FF), Color(0xFF173A9B))))
+        drawLine(Color.White.copy(.55f), Offset(cx - w * .17f, h * .08f), Offset(cx - w * .12f, h * .30f), w * .018f)
+        drawLine(Color.White.copy(.35f), Offset(cx + w * .12f, h * .08f), Offset(cx + w * .17f, h * .28f), w * .018f)
+        // Laurel wreath behind the medal.
+        for (side in listOf(-1f, 1f)) {
+            for (i in 0..4) {
+                val y = h * (.48f + i * .065f)
+                val x = cx + side * w * (.31f - i * .012f)
+                drawOval(Color(0xFF56D6C1), topLeft = Offset(x - w * .065f, y - h * .025f), size = androidx.compose.ui.geometry.Size(w * .12f, h * .055f), rotation = side * (28f + i * 7f), pivot = Offset(x, y))
+            }
+        }
+        drawCircle(Color(0xFF7B3D12), w * .315f, medalCenter.copy(y = medalCenter.y + h * .012f))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3A8), Color(0xFFFFC33F), Color(0xFFB96813)), center = Offset(cx - w * .07f, medalCenter.y - h * .10f), radius = w * .40f), w * .29f, medalCenter)
+        drawCircle(Color(0xFFFFE99B), w * .255f, medalCenter, style = androidx.compose.ui.graphics.drawscope.Stroke(w * .025f))
+        drawCircle(Color(0xFFDA8B22), w * .225f, medalCenter, style = androidx.compose.ui.graphics.drawscope.Stroke(w * .012f))
         val star = androidx.compose.ui.graphics.Path().apply {
-            val r1 = size.width * .145f
-            val r2 = size.width * .065f
             for (i in 0 until 10) {
                 val angle = -Math.PI / 2.0 + i * Math.PI / 5.0
-                val radius = if (i % 2 == 0) r1 else r2
+                val radius = if (i % 2 == 0) w * .17f else w * .078f
                 val x = cx + kotlin.math.cos(angle).toFloat() * radius
-                val y = center.y + kotlin.math.sin(angle).toFloat() * radius
+                val y = medalCenter.y + kotlin.math.sin(angle).toFloat() * radius
                 if (i == 0) moveTo(x, y) else lineTo(x, y)
             }
             close()
         }
-        drawPath(star, Color(0xFFFF9E27))
-        drawCircle(Color.White.copy(alpha = .55f), size.width * .025f, Offset(cx - size.width * .10f, center.y - size.width * .10f))
+        drawPath(star, Brush.linearGradient(listOf(Color(0xFFFFF7B2), Color(0xFFFFA51E))))
+        drawCircle(Color.White.copy(.72f), w * .035f, Offset(cx - w * .12f, medalCenter.y - h * .12f))
+        drawCircle(Color.White.copy(.38f), w * .018f, Offset(cx + w * .15f, medalCenter.y + h * .10f))
     }
 }
 
@@ -905,18 +911,66 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
     }
 }
 @Composable
+private fun ChestArtwork(kind: String, modifier: Modifier = Modifier) {
+    val secret = kind == "secret"
+    val gold = kind == "gold"
+    val main = when { secret -> Color(0xFF392B78); gold -> Color(0xFFD58A20); else -> Color(0xFF52708E) }
+    val light = when { secret -> Color(0xFFB18BFF); gold -> Color(0xFFFFE69A); else -> Color(0xFFB9D7F2) }
+    val dark = when { secret -> Color(0xFF17113E); gold -> Color(0xFF754018); else -> Color(0xFF263D5B) }
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
+        val cx = w / 2f
+        drawOval(Color.Black.copy(.35f), topLeft = Offset(w * .12f, h * .78f), size = androidx.compose.ui.geometry.Size(w * .76f, h * .14f))
+        if (secret) {
+            for (i in 0..7) {
+                val x = w * (.12f + ((i * 37) % 76) / 100f)
+                val y = h * (.08f + ((i * 23) % 24) / 100f)
+                drawCircle(Color(0xFFB9A5FF).copy(.8f), w * .012f, Offset(x, y))
+            }
+        }
+        // Curved lid and reinforced body.
+        drawRoundRect(Brush.verticalGradient(listOf(light, main, dark)), Offset(w * .17f, h * .28f), androidx.compose.ui.geometry.Size(w * .66f, h * .48f), androidx.compose.ui.geometry.CornerRadius(w * .09f))
+        drawRoundRect(Brush.verticalGradient(listOf(light, main)), Offset(w * .13f, h * .22f), androidx.compose.ui.geometry.Size(w * .74f, h * .23f), androidx.compose.ui.geometry.CornerRadius(w * .12f))
+        drawRoundRect(dark.copy(.75f), Offset(w * .17f, h * .40f), androidx.compose.ui.geometry.Size(w * .66f, h * .08f), androidx.compose.ui.geometry.CornerRadius(w * .025f))
+        // Front panel, corner plates and bands.
+        drawRoundRect(Brush.verticalGradient(listOf(main, dark)), Offset(w * .20f, h * .47f), androidx.compose.ui.geometry.Size(w * .60f, h * .29f), androidx.compose.ui.geometry.CornerRadius(w * .045f))
+        drawRoundRect(light.copy(.95f), Offset(w * .29f, h * .48f), androidx.compose.ui.geometry.Size(w * .075f, h * .28f), androidx.compose.ui.geometry.CornerRadius(w * .025f))
+        drawRoundRect(light.copy(.95f), Offset(w * .635f, h * .48f), androidx.compose.ui.geometry.Size(w * .075f, h * .28f), androidx.compose.ui.geometry.CornerRadius(w * .025f))
+        drawRoundRect(light, Offset(w * .435f, h * .43f), androidx.compose.ui.geometry.Size(w * .13f, h * .38f), androidx.compose.ui.geometry.CornerRadius(w * .035f))
+        // Tier-specific centerpiece.
+        if (secret) {
+            drawCircle(Color(0xFF9C78FF).copy(.35f), w * .18f, Offset(cx, h * .59f))
+            drawCircle(Color(0xFFD9C8FF), w * .105f, Offset(cx, h * .59f))
+            drawCircle(Color(0xFF7048C8), w * .075f, Offset(cx, h * .59f))
+            drawCircle(Color.White.copy(.85f), w * .022f, Offset(cx - w * .035f, h * .56f))
+        } else if (gold) {
+            drawCircle(Color(0xFFFFF0B0), w * .13f, Offset(cx, h * .59f))
+            drawCircle(Color(0xFFFFB52E), w * .095f, Offset(cx, h * .59f))
+            drawCircle(Color(0xFFFFE98C), w * .055f, Offset(cx, h * .59f))
+        } else {
+            drawCircle(light, w * .105f, Offset(cx, h * .59f))
+            drawCircle(dark, w * .065f, Offset(cx, h * .59f))
+            drawCircle(light, w * .025f, Offset(cx, h * .59f))
+        }
+        // Polished highlights and tiny rivets.
+        drawLine(Color.White.copy(.40f), Offset(w * .22f, h * .29f), Offset(w * .76f, h * .29f), w * .018f)
+        for (x in listOf(.23f, .77f)) for (y in listOf(.35f, .70f)) drawCircle(light.copy(.85f), w * .018f, Offset(w * x, h * y))
+    }
+}
+
+@Composable
 private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         PageHeader("СУНДУКИ", "Награды за пройденные уровни", onBack)
         CoinPill(game.coins)
         if (game.pendingChests.isEmpty()) {
-            GlassCard { Text("🎁", fontSize = 42.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center); Text("Пока сундуков нет", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center); Text("Проходи уровни: за каждый ждёт сундук, а каждый пятый — золотой!", color = TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center) }
+            GlassCard { ChestArtwork("silver", Modifier.fillMaxWidth().height(116.dp)); Text("Пока сундуков нет", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center); Text("Проходи уровни: за каждый ждёт сундук, а каждый пятый — золотой!", color = TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center) }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 items(game.pendingChests, key = { it.id }) { chest ->
                     val gold = chest.kind == "gold"; val secret = chest.kind == "secret"
                     GlassCard { Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (secret) "🌌" else if (gold) "🟨" else "🎁", fontSize = 34.sp)
+                        ChestArtwork(chest.kind, Modifier.size(width = 104.dp, height = 88.dp))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(if (secret) "Секретный сундук" else if (gold) "Золотой сундук" else "Сундук уровня", color = if (gold || secret) Gold else Color.White, fontWeight = FontWeight.Bold)
                             Text(if (secret) "Редкие предметы и крупная награда" else if (gold) "100–200 монет и 1–2 подсказки" else "35–80 монет и шанс получить подсказку", color = TextMuted, fontSize = 10.sp)
