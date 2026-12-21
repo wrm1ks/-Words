@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
 
 private val Void = Color(0xFF080714)
 private val Deep = Color(0xFF111027)
@@ -122,8 +122,12 @@ private fun WordsApp(catalog: GameCatalog) {
             .onFailure { toast = "Не удалось открыть файл" }
     }
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Aqua, background = Void, surface = CardA, onSurface = Color.White)) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF17143B), Void, Color(0xFF091D2A))))) {
+    val girly = GameFeatures.girlyEnabled(game)
+    val appPrimary = if (girly) Color(0xFFFF6FA5) else Purple
+    val appSecondary = if (girly) Color(0xFFFFA8C8) else Aqua
+    val appBackground = if (girly) listOf(Color(0xFF35152B), Color(0xFF170A18), Color(0xFF260F25)) else listOf(Color(0xFF17143B), Void, Color(0xFF091D2A))
+    MaterialTheme(colorScheme = darkColorScheme(primary = appPrimary, secondary = appSecondary, background = Void, surface = if (girly) Color(0xFF2A1428) else CardA, onSurface = Color.White)) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(appBackground))) {
             Column(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = screen,
@@ -148,6 +152,8 @@ private fun WordsApp(catalog: GameCatalog) {
                             onFeatures = { screen = Screen.FEATURES },
                             onRoulette = { screen = Screen.ROULETTE },
                             onWorlds = { screen = Screen.WORLDS },
+                            onWordBook = { screen = Screen.WORD_BOOK },
+                            onDailyCalendar = { screen = Screen.DAILY_CALENDAR },
                             onGolden = {
                                 val result = GameEngineAdvanced.startGoldenLevel(catalog, game, java.time.LocalDate.now().toString())
                                 if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
@@ -172,6 +178,8 @@ private fun WordsApp(catalog: GameCatalog) {
                         Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.ROULETTE -> RouletteScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.WORLDS -> AdventureMapScreen(game, catalog, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.WORD_BOOK -> WordBookScreen(catalog, game, { screen = Screen.HOME })
+                        Screen.DAILY_CALENDAR -> DailyCalendarScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                     }
                 }
                 if (screen != Screen.PLAY) BottomBar(screen) { screen = it }
@@ -190,7 +198,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onRoulette: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onRoulette: () -> Unit, onWorlds: () -> Unit, onWordBook: () -> Unit, onDailyCalendar: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     val selectedPetId = game.selectedPet.takeIf { it in game.ownedPets }
     val selectedPetLevel = selectedPetId?.let { GameEngine.petLevel(game, it) } ?: 0
@@ -199,7 +207,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("ПРЯТКИ", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    Text("ПРЯТКИ", color = if (GameFeatures.girlyEnabled(game)) Color(0xFFFFA8C8) else Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                     Text("W O R D S   •   M O B I L E", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -209,7 +217,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
             }
         }
         item {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xFF6549B8), Color(0xFF332B72), Color(0xFF14516A)))).border(1.dp, Lilac.copy(.35f), RoundedCornerShape(30.dp)).padding(20.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(if (GameFeatures.girlyEnabled(game)) listOf(Color(0xFF9B4777), Color(0xFF642D62), Color(0xFF3B285F)) else listOf(Color(0xFF6549B8), Color(0xFF332B72), Color(0xFF14516A)))).border(1.dp, Lilac.copy(.35f), RoundedCornerShape(30.dp)).padding(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -288,6 +296,8 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
         item { FeatureTile("🎯", "Задания и события", "Ежедневные и недельные награды", Modifier.fillMaxWidth(), onFeatures) }
         item { FeatureTile("✧", "Рулетка", "Колесо наград и призов", Modifier.fillMaxWidth(), onRoulette) }
+        item { FeatureTile("📖", "Книга слов", "${game.bookFoundWords.size} найдено · весь словарь уровней", Modifier.fillMaxWidth(), onWordBook) }
+        item { FeatureTile("🎁", "Календарь наград", "30 дней ежедневных подарков", Modifier.fillMaxWidth(), onDailyCalendar) }
         item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
 
     }
@@ -909,6 +919,13 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         item { Eyebrow("ОФОРМЛЕНИЕ ПРОФИЛЯ И ИГРЫ") }
         item {
             GlassCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("🌸 Девчачье оформление", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Розовая тема главного экрана и игры", color = TextMuted, fontSize = 10.sp)
+                    }
+                    Switch(checked = GameFeatures.girlyEnabled(game), onCheckedChange = { onUpdate(GameFeatures.setGirlyEnabled(game, it)) })
+                }
                 val snowOwned = GameFeatures.snowOwned(game)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
