@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, WORLDS }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, WORLDS }
 
 private val Void = Color(0xFF080714)
 private val Deep = Color(0xFF111027)
@@ -133,9 +133,9 @@ private fun WordsApp(catalog: GameCatalog) {
                     when (target) {
                         Screen.HOME -> HomeScreen(
                             catalog, game,
-                            onPlay = { screen = Screen.PLAY },
+                            onPlay = {\n                                if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {\n                                    update(GameEngineAdvanced.cancelSpecialAndReturn(game))\n                                }\n                                screen = Screen.PLAY\n                            },
                             onCollection = { screen = Screen.COLLECTION },
-                            onShop = { screen = Screen.SHOP },
+                            onShop = { screen = Screen.SHOP },\n                            onWinterShop = { screen = Screen.WINTER_SHOP },
                             onProfile = { screen = Screen.PROFILE },
                             onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onChests = { screen = Screen.CHESTS },
@@ -150,9 +150,9 @@ private fun WordsApp(catalog: GameCatalog) {
                                 if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
                             }
                         )
-                        Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, {\n                            if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {\n                                update(GameEngineAdvanced.cancelSpecialAndReturn(game))\n                            }\n                            screen = Screen.HOME\n                        })
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
-                        Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })\n                        Screen.WINTER_SHOP -> WinterShopScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
@@ -173,7 +173,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     val selectedPetId = game.selectedPet.takeIf { it in game.ownedPets }
     val selectedPetLevel = selectedPetId?.let { GameEngine.petLevel(game, it) } ?: 0
@@ -269,7 +269,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
-        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы · зимний сезон", Modifier.fillMaxWidth(), onFeatures) }
+        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.weight(1f), onFeatures) }\n        item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
 }
@@ -359,33 +359,29 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 val cellWidth = ((maxWidth - totalHorizontalGaps) / cols).coerceAtLeast(1.dp)
                 val cellHeight = ((maxHeight - totalVerticalGaps) / rows).coerceAtLeast(1.dp)
                 val cellSize = minOf(29.dp, cellWidth, cellHeight)
-                Column(
-                    Modifier.width(cellSize * cols + totalHorizontalGaps)
-                        .height(cellSize * rows + totalVerticalGaps),
-                    verticalArrangement = Arrangement.spacedBy(cellGap)
-                ) {
-                    repeat(rows) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(cellGap)) {
-                            repeat(cols) { col ->
-                                val key = (row + crossword.minRow) to (col + crossword.minCol)
-                                val letter = crossword.cells[key]
-                                val cellKey = "${key.first},${key.second}"
-                                val hinted = cellKey in game.hintedCells
-                                val revealed = letter != null && (hinted || crossword.placements.any { placement ->
-                                    placement.word in game.found && (0 until placement.word.length).any { i ->
-                                        (if (placement.vertical) placement.row + i else placement.row) == key.first &&
-                                            (if (placement.vertical) placement.col else placement.col + i) == key.second
-                                    }
-                                })
-                                Box(
-                                    Modifier.size(cellSize).clip(RoundedCornerShape(5.dp))
-                                        .background(if (letter == null) Color.Transparent else if (revealed) Color(0xFF278F98) else Color(0xFF211E3D))
-                                        .border(if (letter == null) 0.dp else 1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(5.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (revealed && letter != null) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                                }
+                val boardWidth = cellSize * cols + totalHorizontalGaps
+                val boardHeight = cellSize * rows + totalVerticalGaps
+                Box(Modifier.width(boardWidth).height(boardHeight)) {
+                    // Render only occupied crossword positions; empty bounding-box slots are not cells.
+                    crossword.cells.forEach { (key, letter) ->
+                        val row = key.first - crossword.minRow
+                        val col = key.second - crossword.minCol
+                        val cellKey = "${key.first},${key.second}"
+                        val hinted = cellKey in game.hintedCells
+                        val revealed = hinted || crossword.placements.any { placement ->
+                            placement.word in game.found && (0 until placement.word.length).any { i ->
+                                (if (placement.vertical) placement.row + i else placement.row) == key.first &&
+                                    (if (placement.vertical) placement.col else placement.col + i) == key.second
                             }
+                        }
+                        Box(
+                            Modifier.offset(x = (cellSize + cellGap) * col, y = (cellSize + cellGap) * row)
+                                .size(cellSize).clip(RoundedCornerShape(5.dp))
+                                .background(if (revealed) Color(0xFF278F98) else Color(0xFF211E3D))
+                                .border(1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(5.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (revealed) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
                         }
                     }
                 }
@@ -728,7 +724,7 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(82.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(70.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 58.dp) }
+                    if (game.selectedPet in game.ownedPets) Box(Modifier.size(70.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet, size = 58.dp) }
                     if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 82.dp, circular = true)
                     else Box(Modifier.fillMaxSize().border(2.dp, Lilac, CircleShape))
                 }
@@ -850,14 +846,14 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
 }
 @Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, petId: String? = null, frameId: String? = null, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(if (selected) Color(0x443B3471) else CardA).border(1.dp, if (selected) Aqua.copy(.5f) else Color.White.copy(.05f), RoundedCornerShape(17.dp)).clickable(onClick = click).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (petId != null) PetArtwork(petId, size = 58.dp) else if (frameId != null) FrameArtwork(frameId, size = 58.dp) else Text(icon, fontSize = 26.sp)
+        if (petId != null) PetArtwork(petId, size = 58.dp) else if (frameId != null) FrameArtwork(frameId, size = 58.dp, circular = true) else Text(icon, fontSize = 26.sp)
         Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         Text(if (selected) "АКТИВЕН" else if (owned) "ВЫБРАТЬ" else "ЗАКРЫТО", color = if (selected) Aqua else TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable private fun ShopItem(icon: String, title: String, desc: String, price: Int, owned: Boolean, affordable: Boolean, petId: String? = null, frameId: String? = null, buy: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(CardA).border(1.dp, Color.White.copy(.055f), RoundedCornerShape(17.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (petId != null) PetArtwork(petId, size = 58.dp) else if (frameId != null) FrameArtwork(frameId, size = 58.dp) else Text(icon, fontSize = 27.sp)
+        if (petId != null) PetArtwork(petId, size = 58.dp) else if (frameId != null) FrameArtwork(frameId, size = 58.dp, circular = true) else Text(icon, fontSize = 27.sp)
         Column(Modifier.weight(1f).padding(start = 11.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         if (owned) Text("КУПЛЕНО", color = Aqua, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         else Button(onClick = buy, enabled = affordable, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple, disabledContainerColor = Color(0xFF39354E))) {
