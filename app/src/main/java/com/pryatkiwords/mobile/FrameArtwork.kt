@@ -48,12 +48,10 @@ fun FrameArtwork(
                 drawCircle(Brush.sweepGradient(listOf(gold, ivory, Color(0xFFB77A25), gold)), radius = w * .445f, style = Stroke(w * .095f))
                 drawCircle(red, radius = w * .365f, style = Stroke(w * .075f))
                 drawCircle(ivory.copy(alpha = .8f), radius = w * .315f, style = Stroke(w * .018f))
-                listOf(0f, 90f, 180f, 270f).forEach { angle ->
-                    val rad = Math.toRadians(angle.toDouble())
-                    val cx = w * .445f + kotlin.math.cos(rad).toFloat() * w * .0f
-                    val cy = h * .445f + kotlin.math.sin(rad).toFloat() * h * .0f
-                    drawCircle(gold, w * .052f, Offset(cx, cy))
-                    drawCircle(red, w * .027f, Offset(cx, cy))
+                listOf(Offset(.5f,.055f),Offset(.945f,.5f),Offset(.5f,.945f),Offset(.055f,.5f)).forEach { p ->
+                    val center = Offset(w*p.x,h*p.y)
+                    drawCircle(gold, w * .052f, center)
+                    drawCircle(red, w * .027f, center)
                 }
             } else {
                 drawRoundRect(deepRed, Offset(w*.035f,h*.035f), Size(w*.93f,h*.93f), CornerRadius(w*.22f))
