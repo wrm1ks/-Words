@@ -396,8 +396,8 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeaturePanel("ПОДСКАЗКИ", "Обычные: ${game.hints}") { Text("Помогают открыть букву на поле.", color = TextMuted, fontSize = 10.sp) }
-            FeaturePanel("ОТКРЫТИЯ", "Полные: ${game.revealHints}") { Text("Открывают следующее слово.", color = TextMuted, fontSize = 10.sp) }
+            FeaturePanel("ПОДСКАЗКИ", "Обычные: ${game.hints}") { Text("Помогают открыть букву на поле.", color = Color(0xFFAAA6C9), fontSize = 10.sp) }
+            FeaturePanel("ОТКРЫТИЯ", "Полные: ${game.revealHints}") { Text("Открывают следующее слово.", color = Color(0xFFAAA6C9), fontSize = 10.sp) }
         }
     }
 }
