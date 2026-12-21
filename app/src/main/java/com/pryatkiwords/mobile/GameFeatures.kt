@@ -2,6 +2,7 @@ package com.pryatkiwords.mobile
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -210,11 +211,11 @@ object GameFeatures {
         if(current<30)return state to listOf(RewardDisplay("Нужно 30","Не хватает ${30-current} леденцов","empty"))
         val j=read(state);j.put("newYearCandies",current-30)
         var next=write(state,j)
-        val reward=when(Random.nextInt(8)) {
-            0,1,2,3 -> RewardDisplay("Пусто","В сундуке не оказалось награды","empty")
-            4 -> if("snowfox" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"snowfox");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Снежок — снежный лисёнок","pet")}
-            5 -> if("gingerpenguin" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"gingerpenguin");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Плюш — праздничный пингвин","pet")}
-            6 -> if("newyear_classic" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_classic");RewardDisplay("НОВАЯ РАМКА","Праздничная — красно-золотая классика","frame")}
+        val reward=when(Random.nextInt(20)) {
+            in 0..7 -> RewardDisplay("Пусто","В сундуке не оказалось награды","empty")
+            in 8..10 -> if("snowfox" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"snowfox");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Снежок — снежный лисёнок","pet")}
+            in 11..13 -> if("gingerpenguin" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"gingerpenguin");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Плюш — праздничный пингвин","pet")}
+            in 14..16 -> if("newyear_classic" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_classic");RewardDisplay("НОВАЯ РАМКА","Праздничная — красно-золотая классика","frame")}
             else -> if("newyear_aurora" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_aurora");RewardDisplay("СУПЕРРАМКА","Полярное сияние — анимированные частицы и свечение","frame")}
         }
         return next to listOf(reward)
@@ -543,11 +544,11 @@ fun NewYearEventPanel(game: GameState,onUpdate:(GameState)->Unit,notify:(String)
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF273C65),Color(0xFF171A38)))).border(1.dp,Color(0xFFFFD98A).copy(.7f),RoundedCornerShape(26.dp)).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text("ШАНСЫ НОВОГОДНЕГО СУНДУКА",color=Color(0xFFFFE7A8),fontSize=15.sp,fontWeight=FontWeight.Black)
                 Text("Каждое открытие независимо от предыдущих.",color=Color(0xFFD8E9FF),fontSize=11.sp)
-                OddsLine("Пустой сундук","50%")
-                OddsLine("Снежок — питомец","12,5%")
-                OddsLine("Плюш — питомец","12,5%")
-                OddsLine("Праздничная — рамка","12,5%")
-                OddsLine("Полярное сияние — рамка","12,5%")
+                OddsLine("Пустой сундук","40%")
+                OddsLine("Снежок — питомец","15%")
+                OddsLine("Плюш — питомец","15%")
+                OddsLine("Праздничная — рамка","15%")
+                OddsLine("Полярное сияние — рамка","15%")
                 TextButton(onClick={showOddsDialog=false},modifier=Modifier.align(Alignment.End)){Text("Понятно")}
             }
         }
@@ -801,17 +802,31 @@ private fun FeaturePanel(title:String,subtitle:String,content:@Composable Column
 @Composable
 fun SnowfallOverlay(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "winterSnow")
-    val phase by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(4200),repeatMode=RepeatMode.Restart),label="snowPhase")
+    val phase by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(18000, easing=LinearEasing),repeatMode=RepeatMode.Restart),label="snowPhase")
     Canvas(modifier) {
-        repeat(88) { i ->
-            val drift = kotlin.math.sin((phase * 6.28318f + i * .73f).toDouble()).toFloat() * (size.width * .018f)
-            val x = ((i * 97f + drift + size.width * .5f) % size.width).coerceIn(1f,size.width-1f)
-            val y = ((i * size.height / 88f + phase * size.height * (0.72f + (i % 5) * .11f)) % size.height)
-            val radius = 1.2f + (i % 4) * .75f
-            val alpha = .34f + (i%5)*.11f
-            drawCircle(Color.White.copy(alpha=alpha),radius,Offset(x,y))
-            drawCircle(Color(0xFFBDEBFF).copy(alpha=alpha*.35f),radius*2.1f,Offset(x,y))
-            drawLine(Color.White.copy(alpha=alpha*.55f),Offset(x-radius*1.7f,y),Offset(x+radius*1.7f,y),.7f)
+        val width = size.width.coerceAtLeast(1f)
+        val height = size.height.coerceAtLeast(1f)
+        // Each flake completes an integer number of slow screen traversals per loop,
+        // so it re-enters from above without a visible animation reset.
+        repeat(72) { i ->
+            val cycles = 1 + (i % 3)
+            val sway = kotlin.math.sin((phase * 6.28318f * cycles + i * .81f).toDouble()).toFloat()
+            val x = ((i * 137f + width * .5f + sway * width * (.008f + (i % 4) * .0025f)) % width)
+            val y = ((i * height / 72f + phase * height * cycles) % height)
+            val radius = 1.0f + (i % 5) * .62f
+            val alpha = .38f + (i % 4) * .12f
+            val center = Offset(x, y)
+            drawCircle(Color(0xFFBDEBFF).copy(alpha=alpha*.18f), radius*2.6f, center)
+            drawCircle(Color.White.copy(alpha=alpha), radius*.62f, center)
+            val arm = radius * 2.0f
+            val stroke = (radius*.34f).coerceAtLeast(.45f)
+            // Six-armed crystalline snowflake, gently drifting side to side.
+            for (armIndex in 0 until 3) {
+                val angle = Math.PI * armIndex / 3.0
+                val dx = kotlin.math.cos(angle).toFloat() * arm
+                val dy = kotlin.math.sin(angle).toFloat() * arm
+                drawLine(Color.White.copy(alpha=alpha*.82f), Offset(x-dx,y-dy), Offset(x+dx,y+dy), stroke)
+            }
         }
     }
 }
