@@ -57,6 +57,7 @@ fun RewardPopup(title: String, subtitle: String, rewards: List<RewardDisplay>, o
                         "frame" -> Text("◇", color = Color(0xFFC9B9FF), fontSize = 30.sp, fontWeight = FontWeight.Black)
                         "pet" -> Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp, fontWeight = FontWeight.Black)
                         "reveal" -> Text("✧", color = Color(0xFF8DDCF6), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        "empty" -> Text("❄", color = Color(0xFFBDEBFF), fontSize = 30.sp)
                         else -> Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp)
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -197,6 +198,26 @@ object GameFeatures {
         val result = spinDetailed(state, multiplier)
         return result.state to result.message
     }
+    fun newYearCandies(state: GameState): Int = read(state).optInt("newYearCandies",0).coerceAtLeast(0)
+    fun addNewYearCandies(state: GameState,amount:Int):GameState {
+        if(amount<=0)return state
+        val j=read(state);j.put("newYearCandies",newYearCandies(state)+amount);return write(state,j)
+    }
+    fun openNewYearChest(state:GameState):Pair<GameState,List<RewardDisplay>> {
+        val current=newYearCandies(state)
+        if(current<30)return state to listOf(RewardDisplay("Нужно 30","Не хватает ${30-current} леденцов","empty"))
+        val j=read(state);j.put("newYearCandies",current-30)
+        var next=write(state,j)
+        val reward=when(Random.nextInt(8)) {
+            0,1,2,3 -> RewardDisplay("Пусто","В сундуке не оказалось награды","empty")
+            4 -> if("snowfox" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"snowfox");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Снежок — снежный лисёнок","pet")}
+            5 -> if("gingerpenguin" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"gingerpenguin");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Плюш — праздничный пингвин","pet")}
+            6 -> if("newyear_classic" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_classic");RewardDisplay("НОВАЯ РАМКА","Праздничная — красно-золотая классика","frame")}
+            else -> if("newyear_aurora" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_aurora");RewardDisplay("СУПЕРРАМКА","Полярное сияние — анимированные частицы и свечение","frame")}
+        }
+        return next to listOf(reward)
+    }
+
     fun buyWinterSnow(state: GameState): Pair<GameState,String> {
         val j=read(state)
         if (j.optBoolean("winterSnowOwned")) return state to "Эффект уже куплен"
@@ -429,11 +450,7 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
 }
 @Composable
 fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal=18.dp),
-        contentPadding=PaddingValues(top=20.dp,bottom=28.dp),
-        verticalArrangement=Arrangement.spacedBy(12.dp)
-    ) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp), contentPadding=PaddingValues(top=20.dp,bottom=28.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -444,27 +461,77 @@ fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
             }
         }
         item { FeaturePanel("🌨️ СНЕГОПАД","Украшение экрана победы") {
-            Text(
-                if(GameFeatures.snowOwned(game)) "Снегопад уже принадлежит тебе. Его можно включать и выключать."
-                else "Добавляет зимний снегопад на экран завершения уровня.",
-                color=Color(0xFFAAA6C9),fontSize=11.sp
-            )
+            Text(if(GameFeatures.snowOwned(game)) "Снегопад уже принадлежит тебе. Его можно включать и выключать." else "Добавляет зимний снегопад на экран завершения уровня.", color=Color(0xFFAAA6C9),fontSize=11.sp)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-                if (GameFeatures.snowOwned(game)) Text("КУПЛЕНО", color = Color(0xFFFFD477), fontWeight = FontWeight.Black) else Row(verticalAlignment = Alignment.CenterVertically) { CoinIcon(Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("500", color = Color(0xFFFFD477), fontWeight = FontWeight.Black) }
-                if(GameFeatures.snowOwned(game)) {
-                    Switch(checked=GameFeatures.snowEnabled(game),onCheckedChange={onUpdate(GameFeatures.toggleSnow(game))})
-                } else {
-                    Button(
-                        onClick={val (s,msg)=GameFeatures.buyWinterSnow(game);onUpdate(s);notify(msg)},
-                        enabled=game.coins>=500
-                    ) { Text("Купить") }
-                }
+                if(GameFeatures.snowOwned(game)) Text("КУПЛЕНО",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)
+                else Row(verticalAlignment=Alignment.CenterVertically){CoinIcon(Modifier.size(17.dp));Spacer(Modifier.width(4.dp));Text("500",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)}
+                if(GameFeatures.snowOwned(game)) Switch(checked=GameFeatures.snowEnabled(game),onCheckedChange={onUpdate(GameFeatures.toggleSnow(game))})
+                else Button(onClick={val (s,msg)=GameFeatures.buyWinterSnow(game);onUpdate(s);notify(msg)},enabled=game.coins>=500){Text("Купить")}
             }
         } }
-        item {
-            Text("Сезонные предметы, купленные ранее, остаются в сохранении. Их включение доступно в разделе «События».",
-                color=Color(0xFFAAA6C9),fontSize=10.sp)
+        item { Text("Сезонные предметы, купленные ранее, остаются в сохранении. Их включение доступно в разделе «События».",color=Color(0xFFAAA6C9),fontSize=10.sp) }
+        item { NewYearEventPanel(game,onUpdate,notify) }
+    }
+}
+
+@Composable
+private fun NewYearEventPanel(game: GameState,onUpdate:(GameState)->Unit,notify:(String)->Unit) {
+    var rewardDialog by remember { mutableStateOf<List<RewardDisplay>?>(null) }
+    val candies=GameFeatures.newYearCandies(game)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF173C55),Color(0xFF34214F),Color(0xFF572746)))).border(1.dp,Color(0xFFFFD98A).copy(.65f),RoundedCornerShape(22.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)){Text("НОВЫЙ ГОД!",color=Color(0xFFFFE7A8),fontSize=17.sp,fontWeight=FontWeight.Black,letterSpacing=1.2.sp);Text("Зимний праздничный ивент",color=Color(0xFFD8E9FF),fontSize=10.sp)}
+            Text("❄  ✦  ❄",color=Color(0xFFBDEBFF),fontSize=17.sp)
         }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(.18f)).padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
+            NewYearCandyIcon(Modifier.size(29.dp))
+            Column(Modifier.weight(1f).padding(start=9.dp)){Text("ТВОИ ЛЕДЕНЦЫ",color=Color(0xFFFFE7A8),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("$candies",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Black)}
+            Text("+5–12 за уровень",color=Color(0xFFD8E9FF),fontSize=9.sp,fontWeight=FontWeight.Bold)
+        }
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            NewYearChestArtwork(Modifier.size(width=68.dp,height=58.dp))
+            Column(Modifier.weight(1f)) {
+                Text("НОВОГОДНИЙ СУНДУК",color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Black)
+                Text("2 питомца • 2 праздничные рамки",color=Color(0xFFD8E9FF),fontSize=9.sp)
+                Row(verticalAlignment=Alignment.CenterVertically){NewYearCandyIcon(Modifier.size(15.dp));Spacer(Modifier.width(4.dp));Text("30 леденцов за открытие",color=Color(0xFFFFE7A8),fontSize=10.sp,fontWeight=FontWeight.Bold)}
+            }
+        }
+        Button(onClick={
+            if(candies<30) notify("Нужно ещё ${30-candies} леденцов")
+            else { val (updated,rewards)=GameFeatures.openNewYearChest(game);onUpdate(updated);rewardDialog=rewards }
+        },enabled=candies>=30,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE7A94D),disabledContainerColor=Color(0xFF65566A)),shape=RoundedCornerShape(14.dp)) {
+            Text(if(candies>=30) "ОТКРЫТЬ СУНДУК · 30 🍭" else "НУЖНО ЕЩЁ ${30-candies} ЛЕДЕНЦОВ",color=Color.White,fontWeight=FontWeight.Black,fontSize=11.sp)
+        }
+        Text("50% — пусто. 50% — один из четырёх праздничных предметов.",color=Color(0xFFD8E9FF),fontSize=9.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center,modifier=Modifier.fillMaxWidth())
+    }
+    rewardDialog?.let { rewards ->
+        val empty=rewards.firstOrNull()?.type=="empty"
+        RewardPopup("НОВОГОДНИЙ СУНДУК",if(empty)"В этот раз внутри ничего не оказалось. Попробуй ещё раз!" else "Праздничная награда добавлена в твою коллекцию.",rewards){rewardDialog=null}
+    }
+}
+@Composable
+private fun NewYearCandyIcon(modifier:Modifier=Modifier) {
+    Canvas(modifier) {
+        val w=size.width; val h=size.height; val cx=w*.5f; val cy=h*.38f; val r=size.minDimension*.27f
+        drawLine(Color(0xFFFFF0D5),Offset(cx+r*.1f,cy+r*.55f),Offset(cx+r*.38f,h*.96f),size.minDimension*.10f)
+        drawCircle(Color(0xFFB82E45),r*1.2f,Offset(cx,cy))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF2E0),Color(0xFFE94C62))),r*.94f,Offset(cx,cy))
+        drawCircle(Color(0xFFE94C62),r*.73f,Offset(cx,cy))
+        drawArc(Color.White,210f,115f,false,Offset(cx-r*.62f,cy-r*.62f),androidx.compose.ui.geometry.Size(r*1.24f,r*1.24f),style=androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension*.09f))
+        drawCircle(Color.White.copy(.8f),size.minDimension*.045f,Offset(cx-r*.34f,cy-r*.38f))
+    }
+}
+@Composable
+private fun NewYearChestArtwork(modifier:Modifier=Modifier) {
+    Canvas(modifier) {
+        val w=size.width;val h=size.height
+        drawRoundRect(Color(0xFF7B3B2B),Offset(w*.12f,h*.43f),androidx.compose.ui.geometry.Size(w*.76f,h*.48f),androidx.compose.ui.geometry.CornerRadius(w*.10f))
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFFD982),Color(0xFFB96B30))),Offset(w*.12f,h*.31f),androidx.compose.ui.geometry.Size(w*.76f,h*.25f),androidx.compose.ui.geometry.CornerRadius(w*.12f))
+        drawRoundRect(Color(0xFFFFD982),Offset(w*.12f,h*.43f),androidx.compose.ui.geometry.Size(w*.76f,h*.48f),androidx.compose.ui.geometry.CornerRadius(w*.10f),style=androidx.compose.ui.graphics.drawscope.Stroke(w*.045f))
+        drawRoundRect(Color(0xFFDA3F56),Offset(w*.44f,h*.34f),androidx.compose.ui.geometry.Size(w*.12f,h*.57f),androidx.compose.ui.geometry.CornerRadius(w*.025f))
+        drawRoundRect(Color(0xFFDA3F56),Offset(w*.30f,h*.51f),androidx.compose.ui.geometry.Size(w*.40f,h*.10f),androidx.compose.ui.geometry.CornerRadius(w*.03f))
+        drawCircle(Color(0xFFFFE7A8),w*.075f,Offset(w*.5f,h*.63f));drawCircle(Color.White,w*.045f,Offset(w*.5f,h*.63f))
+        drawCircle(Color.White.copy(.9f),w*.055f,Offset(w*.20f,h*.23f));drawCircle(Color.White.copy(.8f),w*.045f,Offset(w*.78f,h*.18f))
     }
 }
 

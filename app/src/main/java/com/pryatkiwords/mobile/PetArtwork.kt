@@ -23,6 +23,38 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
         drawOval(Color(0x332D1D68), Offset(17f,85f), Size(66f,8f))
         drawCircle(glow.copy(alpha=.18f), 44f, Offset(50f,49f))
         when (petId) {
+            "snowfox" -> {
+                // Снежок — белоснежный лисёнок в праздничном шарфе.
+                drawPath(Path().apply { moveTo(30f,66f);quadraticTo(5f,65f,7f,84f);quadraticTo(20f,98f,43f,77f);close() },Color(0xFFB9D7EE))
+                drawPath(Path().apply { moveTo(9f,82f);quadraticTo(20f,71f,39f,79f);quadraticTo(27f,94f,13f,90f);close() },Color.White)
+                drawOval(Color(0xFFEAF6FF),Offset(24f,49f),Size(49f,32f));drawOval(Color.White,Offset(35f,59f),Size(30f,18f))
+                drawPath(Path().apply { moveTo(57f,53f);quadraticTo(55f,34f,69f,31f);quadraticTo(86f,32f,89f,49f);quadraticTo(83f,65f,68f,62f);close() },Color(0xFFF4FAFF))
+                drawPath(Path().apply { moveTo(59f,42f);quadraticTo(53f,17f,67f,12f);quadraticTo(77f,26f,73f,43f);close() },Color(0xFFB9D7EE))
+                drawPath(Path().apply { moveTo(76f,42f);quadraticTo(81f,17f,95f,21f);quadraticTo(94f,39f,86f,50f);close() },Color(0xFFB9D7EE))
+                drawPath(Path().apply { moveTo(63f,39f);lineTo(66f,20f);lineTo(70f,39f);close() },Color(0xFFFFB8C9))
+                drawPath(Path().apply { moveTo(81f,40f);lineTo(89f,28f);lineTo(86f,44f);close() },Color(0xFFFFB8C9))
+                drawOval(Color.White,Offset(70f,45f),Size(20f,18f));drawPath(Path().apply { moveTo(77f,53f);quadraticTo(87f,49f,95f,55f);quadraticTo(87f,64f,78f,61f);close() },Color.White)
+                drawCircle(Color(0xFF293C58),2.8f,Offset(92f,55f));drawOval(Color(0xFF263B59),Offset(70f,43f),Size(5f,7f));drawCircle(Color.White,1.5f,Offset(72f,44f))
+                drawRoundRect(Color(0xFFB82F4C),Offset(42f,57f),Size(29f,7f),androidx.compose.ui.geometry.CornerRadius(3f))
+                drawPath(Path().apply { moveTo(59f,60f);lineTo(67f,73f);lineTo(58f,70f);close() },Color(0xFFE94D62))
+                drawCircle(Color.White,2f,Offset(24f,36f));drawCircle(Color(0xFFFFE7A8),2f,Offset(84f,19f))
+                drawLine(Color(0xFFFFE7A8),Offset(84f,12f),Offset(84f,26f),1.2f);drawLine(Color(0xFFFFE7A8),Offset(77f,19f),Offset(91f,19f),1.2f)
+            }
+            "gingerpenguin" -> {
+                // Плюш — круглый пингвин с карамельным шарфом и новогодней шапкой.
+                drawOval(Color(0xFF243B61),Offset(22f,28f),Size(56f,61f));drawOval(Color(0xFFFFF4E4),Offset(32f,43f),Size(36f,40f))
+                drawOval(Color(0xFF243B61),Offset(12f,51f),Size(17f,29f));drawOval(Color(0xFF243B61),Offset(71f,51f),Size(17f,29f))
+                drawPath(Path().apply { moveTo(42f,26f);quadraticTo(34f,12f,49f,7f);lineTo(69f,15f);lineTo(64f,30f);close() },Color(0xFFCC3D55))
+                drawPath(Path().apply { moveTo(45f,18f);quadraticTo(54f,4f,68f,15f);lineTo(65f,21f);close() },Color(0xFFE75B68))
+                drawCircle(Color.White,5f,Offset(68f,12f));drawCircle(Color(0xFFFFF4E4),3f,Offset(72f,9f))
+                drawPath(Path().apply { moveTo(47f,49f);lineTo(62f,49f);lineTo(55f,58f);close() },Color(0xFFFFA84D))
+                drawCircle(Color(0xFF111827),2.8f,Offset(43f,42f));drawCircle(Color(0xFF111827),2.8f,Offset(58f,42f))
+                drawCircle(Color.White,1.1f,Offset(44f,41f));drawCircle(Color.White,1.1f,Offset(59f,41f))
+                drawRoundRect(Color(0xFFFFB84E),Offset(33f,62f),Size(35f,7f),androidx.compose.ui.geometry.CornerRadius(3f))
+                drawPath(Path().apply { moveTo(59f,65f);lineTo(66f,78f);lineTo(56f,73f);close() },Color(0xFFE88B32))
+                drawOval(Color(0xFFFFA84D),Offset(28f,83f),Size(18f,6f));drawOval(Color(0xFFFFA84D),Offset(54f,83f),Size(18f,6f))
+                drawCircle(Color.White.copy(.85f),2f,Offset(28f,33f));drawCircle(Color(0xFFFFE7A8),2f,Offset(79f,29f))
+            }
             "cloudcat" -> {
                 listOf(Offset(27f,51f),Offset(37f,38f),Offset(51f,34f),Offset(66f,40f),Offset(76f,53f),Offset(31f,65f),Offset(68f,66f)).forEach { drawCircle(light,14f,it) }
                 drawOval(body,Offset(22f,42f),Size(56f,38f))
@@ -259,6 +291,8 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
 }
 
 private fun colors(id:String):List<Color> = when(id){
+    "snowfox"->listOf(Color(0xFFEAF6FF),Color.White,Color(0xFF789AB8),Color(0xFFFFE7A8))
+    "gingerpenguin"->listOf(Color(0xFF243B61),Color(0xFFFFF4E4),Color(0xFF111827),Color(0xFFFFB84E))
     "cloudcat","cat"->listOf(Color(0xFFE5F4FF),Color.White,Color(0xFF414B9B),Color(0xFF83DFFF))
     "starwhale","dolphin"->listOf(Color(0xFF3977D8),Color(0xFFBDEEFF),Color(0xFF183D86),Color(0xFFFFD978))
     "crystaldeer"->listOf(Color(0xFF65CFEA),Color(0xFFD8FFFF),Color(0xFF2876A6),Color(0xFFB7A2FF))

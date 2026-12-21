@@ -209,6 +209,7 @@ object GameEngineAdvanced {
             else -> 0
         }
         val reward = 9 + streakBonus(state) + petLevelBonus
+        val candyReward = if (!alreadyCompleted) kotlin.random.Random.nextInt(5, 13) else 0
         val chestExists = state.pendingChests.any { it.id == levelKey }
         val chestKind = if (nextLevelCount > 0 && nextLevelCount % 5 == 0) "gold" else "silver"
         val cosmeticMilestone = !alreadyCompleted && nextLevelCount > 0 && nextLevelCount % 5 == 0
@@ -230,12 +231,14 @@ object GameEngineAdvanced {
             } else state.pendingChests,
             achievements = if (!state.hintsUsedThisLevel) state.achievements + "no_hints" else state.achievements
         )
+        if (candyReward > 0) next = GameFeatures.addNewYearCandies(next, candyReward)
         next = GameEngine.applyAchievementRewards(catalog, state, next)
         val cosmeticMessage = buildList {
             earnedPet?.let { add("🐾 питомец «${it.name}»") }
             earnedFrame?.let { add("🖼️ рамка «${it.name}»") }
         }.takeIf { it.isNotEmpty() }?.joinToString(" и ")?.let { " · Награда: $it" }.orEmpty()
-        return TurnResult(next, "complete", "Уровень пройден! +$reward монет и +25 XP$cosmeticMessage", reward)
+        val candyMessage = if (candyReward > 0) " · +$candyReward леденцов" else ""
+        return TurnResult(next, "complete", "Уровень пройден! +$reward монет и +25 XP$candyMessage$cosmeticMessage", reward)
     }
 
     fun cancelSpecialAndReturn(state: GameState): GameState {

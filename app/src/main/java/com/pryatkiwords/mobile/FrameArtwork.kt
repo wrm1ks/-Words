@@ -27,7 +27,7 @@ fun FrameArtwork(
     circular: Boolean = false
 ) {
     val color = frameColor(frameId)
-    val animated = frameId in setOf("cosmic","prism","inferno","stardust","emerald","royalblue")
+    val animated = frameId in setOf("cosmic","prism","inferno","stardust","emerald","royalblue","newyear_aurora")
     val transition = rememberInfiniteTransition(label = "frameParticles")
     val phase by transition.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(2600), repeatMode = RepeatMode.Restart), label = "particlePhase")
     Canvas(modifier.size(size)) {
@@ -50,6 +50,7 @@ fun FrameArtwork(
             "stardust","nebula","cosmic" -> listOf(Offset(.18f,.22f),Offset(.78f,.20f),Offset(.22f,.77f),Offset(.80f,.76f),Offset(.50f,.10f),Offset(.50f,.90f))
             "prism" -> listOf(Offset(.16f,.50f),Offset(.84f,.50f),Offset(.50f,.15f),Offset(.50f,.85f))
             "aurora","ice","ocean" -> listOf(Offset(.18f,.24f),Offset(.82f,.24f),Offset(.18f,.76f),Offset(.82f,.76f))
+            "newyear_aurora" -> listOf(Offset(.12f,.20f),Offset(.88f,.20f),Offset(.12f,.80f),Offset(.88f,.80f),Offset(.50f,.08f),Offset(.50f,.92f))
             else -> listOf(Offset(.20f,.20f),Offset(.80f,.20f),Offset(.20f,.80f),Offset(.80f,.80f))
         }
         points.forEachIndexed { index, point ->
@@ -68,6 +69,7 @@ fun FrameArtwork(
                 val y = ((i * 61f / count) + phase * (if (i % 2 == 0) -28f else 20f) + 100f) % 100f
                 val particle = when(frameId) {
                     "inferno" -> Color(0xFFFF9A63)
+                    "newyear_aurora" -> listOf(Color(0xFF7DEBFF),Color(0xFFFFD77A),Color(0xFFC9A7FF))[i%3]
                     "prism" -> listOf(Color(0xFF67E8F9),Color(0xFFF0ABFC),Color(0xFFC4B5FD))[i%3]
                     "emerald" -> Color(0xFF86EFAC)
                     else -> Color.White
@@ -104,5 +106,7 @@ private fun frameColor(id: String): Color = when (id) {
     "stardust" -> Color(0xFFFACC15)
     "emerald" -> Color(0xFF4ADE80)
     "royalblue" -> Color(0xFF60A5FA)
+    "newyear_classic" -> Color(0xFFFFD166)
+    "newyear_aurora" -> Color(0xFF75E8E2)
     else -> Color(0xFF9A7BFF)
 }
