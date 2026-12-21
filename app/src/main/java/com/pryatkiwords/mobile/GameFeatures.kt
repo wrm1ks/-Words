@@ -291,6 +291,47 @@ object GameFeatures {
 }
 
 @Composable
+fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal=18.dp),
+        contentPadding=PaddingValues(top=20.dp,bottom=28.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("❄️ ЗИМНИЙ МАГАЗИН",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Black)
+                    Text("Отдельный сезонный раздел",color=Color(0xFFAAA6C9),fontSize=11.sp)
+                }
+                TextButton(onClick=onBack){Text("Назад")}
+            }
+        }
+        item { FeaturePanel("🌨️ СНЕГОПАД","Украшение экрана победы") {
+            Text(
+                if(GameFeatures.snowOwned(game)) "Снегопад уже принадлежит тебе. Его можно включать и выключать."
+                else "Добавляет зимний снегопад на экран завершения уровня.",
+                color=Color(0xFFAAA6C9),fontSize=11.sp
+            )
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                Text(if(GameFeatures.snowOwned(game)) "КУПЛЕНО" else "500 🪙",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)
+                if(GameFeatures.snowOwned(game)) {
+                    Switch(checked=GameFeatures.snowEnabled(game),onCheckedChange={onUpdate(GameFeatures.toggleSnow(game))})
+                } else {
+                    Button(
+                        onClick={val (s,msg)=GameFeatures.buyWinterSnow(game);onUpdate(s);notify(msg)},
+                        enabled=game.coins>=500
+                    ) { Text("Купить") }
+                }
+            }
+        } }
+        item {
+            Text("Сезонные предметы, купленные ранее, остаются в сохранении. Их включение доступно в разделе «События».",
+                color=Color(0xFFAAA6C9),fontSize=10.sp)
+        }
+    }
+}
+
+@Composable
 fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
     var weekly by remember { mutableStateOf(false) }
     var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
@@ -298,7 +339,7 @@ fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
     val tasks=GameFeatures.getTasks(game,weekly)
     val todayClaimed=game.lastDailyClaim>0 && java.time.Instant.ofEpochMilli(game.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate()==LocalDate.now()
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp),contentPadding=PaddingValues(top=20.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("СОБЫТИЯ И НАГРАДЫ",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Black); Text("Задания, рулетка, титулы и зимний магазин",color=Color(0xFFAAA6C9),fontSize=11.sp) }; TextButton(onClick=onBack){Text("Назад")} } }
+        item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("СОБЫТИЯ И НАГРАДЫ",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Black); Text("Задания, рулетка и титулы",color=Color(0xFFAAA6C9),fontSize=11.sp) }; TextButton(onClick=onBack){Text("Назад")} } }
         item { FeaturePanel("🎁 ЕЖЕДНЕВНАЯ НАГРАДА","Серия: ${game.dailyStreak} дней") {
             Button(onClick={ val (s,msg)=GameFeatures.claimDaily(game); onUpdate(s); notify(msg) },enabled=!todayClaimed){Text(if(todayClaimed) "Получено сегодня" else "Забрать награду")}
         } }
@@ -325,13 +366,6 @@ fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
             }
             Button(onClick={val (s,msg)=GameFeatures.spin(game,rouletteMultiplier);onUpdate(s);notify(msg)},enabled=game.coins>=rouletteMultiplier*10){
                 Text("Крутить ×$rouletteMultiplier · ${rouletteMultiplier*10} 🪙")
-            }
-        } }
-        item { FeaturePanel("❄️ ЗИМНИЙ МАГАЗИН","Особый сезонный эффект") {
-            Text(if(GameFeatures.snowOwned(game)) "Снегопад куплен" else "Снегопад на экране победы — 500 монет",color=Color(0xFFAAA6C9),fontSize=11.sp)
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Button(onClick={val (s,msg)=GameFeatures.buyWinterSnow(game);onUpdate(s);notify(msg)},enabled=!GameFeatures.snowOwned(game)&&game.coins>=500){Text("Купить · 500 🪙")}
-                if(GameFeatures.snowOwned(game)) TextButton(onClick={onUpdate(GameFeatures.toggleSnow(game))}){Text(if(GameFeatures.snowEnabled(game))"Выключить" else "Включить")}
             }
         } }
         item { FeaturePanel("🏅 ТИТУЛЫ","Выбери отображаемое звание") {
