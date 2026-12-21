@@ -269,7 +269,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
-        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.weight(1f), onFeatures) }\n        item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
+        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.fillMaxWidth(), onFeatures) }\n        item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
 }
