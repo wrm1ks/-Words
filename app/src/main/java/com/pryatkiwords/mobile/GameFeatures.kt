@@ -365,7 +365,11 @@ fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (St
                 if (task.claimed || task.progress >= task.target) Text("Выполнено", color = Color(0xFF63E4E8), fontSize = 11.sp)
             }
         }
-        item { ActionRow("🎰", "Рулетка", "Перейти к отдельному окну прокруток", onRoulette) }
+        item {
+            FeaturePanel("РУЛЕТКА", "Отдельное окно прокруток") {
+                Button(onClick = onRoulette, modifier = Modifier.fillMaxWidth()) { Text("Открыть рулетку") }
+            }
+        }
     }
 }
 
