@@ -884,6 +884,13 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
     var showAdminLogin by remember { mutableStateOf(false) }
     var adminUnlocked by remember { mutableStateOf(false) }
     var adminPassword by remember { mutableStateOf("") }
+    DisposableEffect(Unit) {
+        onDispose {
+            adminUnlocked = false
+            showAdminLogin = false
+            adminPassword = ""
+        }
+    }
     LaunchedEffect(coinTapCount) {
         if (coinTapCount > 0) {
             kotlinx.coroutines.delay(1800)
@@ -1006,7 +1013,7 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         }
     }
     if (adminUnlocked) {
-        AdminPanelDialog(catalog, game, onUpdate) { adminUnlocked = false }
+        AdminPanelDialog(catalog, game, onUpdate) { adminUnlocked = false; adminPassword = "" }
     }
 }
 
@@ -1017,6 +1024,7 @@ private fun AdminPanelDialog(catalog: GameCatalog, game: GameState, onUpdate: (G
     var xp by remember { mutableStateOf("1000") }
     var hints by remember { mutableStateOf("50") }
     var candies by remember { mutableStateOf("100") }
+    var showResetConfirm by remember { mutableStateOf(false) }
     fun amount(raw: String): Int = raw.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
     Dialog(onDismissRequest = onClose) {
         Surface(
@@ -1075,8 +1083,49 @@ private fun AdminPanelDialog(catalog: GameCatalog, game: GameState, onUpdate: (G
                         onUpdate(game.copy(petXp=game.petXp+allPetXp))
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF287C78))) { Text("🐉 Максимальный уровень всех питомцев") }
                 }
+                item {
+                    Button(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B354F))
+                    ) { Text("🗑 Сбросить прогресс") }
+                }
                 item { OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Закрыть админку") } }
                 item { Text("Изменения сохраняются в текущем игровом сохранении.", color = TextMuted, fontSize = 9.sp) }
+            }
+        }
+    }
+    if (showResetConfirm) {
+        Dialog(onDismissRequest = { showResetConfirm = false }) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Deep,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE56D86)),
+                tonalElevation = 12.dp
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("СБРОС ПРОГРЕССА", color = Color(0xFFFF8298), fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Text("Будут удалены уровень, монеты, слова, питомцы, рамки, достижения, задания и сезонные награды. Импортированный и экспортированный файлы не затрагиваются.", color = Color.White, fontSize = 12.sp)
+                    Text("Это действие нельзя отменить.", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { showResetConfirm = false }, modifier = Modifier.weight(1f)) { Text("Отмена") }
+                        Button(
+                            onClick = {
+                                val fresh = GameState(
+                                    playerName = game.playerName,
+                                    soundEnabled = game.soundEnabled,
+                                    vibrationEnabled = game.vibrationEnabled,
+                                    tutorialSeen = game.tutorialSeen
+                                )
+                                onUpdate(fresh)
+                                showResetConfirm = false
+                                onClose()
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB63D58))
+                        ) { Text("Сбросить") }
+                    }
+                }
             }
         }
     }
