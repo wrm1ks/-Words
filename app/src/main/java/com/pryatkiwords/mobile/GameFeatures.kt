@@ -429,7 +429,10 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
                     HintIcon(Modifier.size(32.dp))
                     Column(Modifier.padding(start = 8.dp)) {
                         Text("${game.hints}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text("Подсказки", color = Color(0xFFAAA6C9), fontSize = 9.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            HintIcon(Modifier.size(14.dp))
+                            Text("Подсказки", color = Color(0xFFAAA6C9), fontSize = 9.sp)
+                        }
                     }
                 }
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF29244D)).padding(11.dp)) {
