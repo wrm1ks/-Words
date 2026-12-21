@@ -133,9 +133,15 @@ private fun WordsApp(catalog: GameCatalog) {
                     when (target) {
                         Screen.HOME -> HomeScreen(
                             catalog, game,
-                            onPlay = {\n                                if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {\n                                    update(GameEngineAdvanced.cancelSpecialAndReturn(game))\n                                }\n                                screen = Screen.PLAY\n                            },
+                            onPlay = {
+                                if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {
+                                    update(GameEngineAdvanced.cancelSpecialAndReturn(game))
+                                }
+                                screen = Screen.PLAY
+                            },
                             onCollection = { screen = Screen.COLLECTION },
-                            onShop = { screen = Screen.SHOP },\n                            onWinterShop = { screen = Screen.WINTER_SHOP },
+                            onShop = { screen = Screen.SHOP },
+                            onWinterShop = { screen = Screen.WINTER_SHOP },
                             onProfile = { screen = Screen.PROFILE },
                             onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onChests = { screen = Screen.CHESTS },
@@ -150,9 +156,15 @@ private fun WordsApp(catalog: GameCatalog) {
                                 if (result.kind == "started") { update(result.state); screen = Screen.PLAY } else toast = result.message
                             }
                         )
-                        Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, {\n                            if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {\n                                update(GameEngineAdvanced.cancelSpecialAndReturn(game))\n                            }\n                            screen = Screen.HOME\n                        })
+                        Screen.PLAY -> PlayScreen(catalog, game, ::update, { toast = it }, {
+                            if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {
+                                update(GameEngineAdvanced.cancelSpecialAndReturn(game))
+                            }
+                            screen = Screen.HOME
+                        })
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
-                        Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })\n                        Screen.WINTER_SHOP -> WinterShopScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.WINTER_SHOP -> WinterShopScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
@@ -269,7 +281,8 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
-        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.fillMaxWidth(), onFeatures) }\n        item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
+        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.fillMaxWidth(), onFeatures) }
+        item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
         item { Text("В каталоге ${catalog.levels.size} уровней • ${catalog.pets.size} питомцев • ${catalog.frames.size} рамок", color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
     }
 }
