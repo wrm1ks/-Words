@@ -70,70 +70,149 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                 drawLine(glow,Offset(76f,28f),Offset(83f,9f),3f);drawLine(glow,Offset(83f,18f),Offset(92f,12f),2.5f);drawLine(glow,Offset(83f,18f),Offset(77f,7f),2.5f)
                 drawCircle(dark,2f,Offset(75f,34f));repeat(4){drawCircle(glow,2f,Offset(32f+it*11f,54f+(it%2)*7f))}
             }
+            "axolotl" -> {
+                // Аксолотль: водная саламандра с широкой головой, перистыми жабрами и хвостовым плавником.
+                drawOval(Color(0xFF8ED9D7), Offset(12f,84f), Size(76f,7f))
+                // Хвост с прозрачным плавниковым краем.
+                drawPath(Path().apply {
+                    moveTo(28f,60f); quadraticTo(8f,66f,5f,84f)
+                    quadraticTo(25f,80f,42f,68f); close()
+                }, Color(0xFFFFB4C9))
+                drawPath(Path().apply {
+                    moveTo(9f,79f); quadraticTo(17f,69f,35f,64f)
+                    quadraticTo(24f,78f,9f,79f); close()
+                }, Color(0xFFFFE1E9))
+                // Четыре короткие лапки.
+                drawPath(Path().apply { moveTo(31f,64f); quadraticTo(20f,70f,19f,80f); lineTo(31f,77f); lineTo(39f,67f); close() }, body)
+                drawPath(Path().apply { moveTo(61f,64f); quadraticTo(73f,70f,76f,80f); lineTo(64f,77f); lineTo(56f,67f); close() }, body)
+                drawPath(Path().apply { moveTo(37f,72f); quadraticTo(30f,79f,34f,87f); lineTo(45f,82f); lineTo(47f,73f); close() }, light)
+                drawPath(Path().apply { moveTo(57f,72f); quadraticTo(65f,79f,61f,87f); lineTo(50f,82f); lineTo(48f,73f); close() }, light)
+                // Мягкое вытянутое тело и светлое брюшко.
+                drawOval(body, Offset(23f,47f), Size(53f,31f))
+                drawOval(light, Offset(31f,61f), Size(38f,15f))
+                // Голова широкая, слегка приплюснутая.
+                drawOval(body, Offset(24f,29f), Size(54f,38f))
+                drawOval(light, Offset(31f,49f), Size(40f,17f))
+                // Три ветвистые жабры с каждой стороны: стержень и тонкие лепестки.
+                for (side in listOf(-1f, 1f)) {
+                    val rootX = if (side < 0f) 28f else 74f
+                    val direction = side
+                    for (i in 0..2) {
+                        val y = 39f + i * 7f
+                        val endX = rootX + direction * (13f + (i % 2) * 2f)
+                        drawLine(Color(0xFFB94F83), Offset(rootX, y), Offset(endX, y - 5f), 2.3f)
+                        drawLine(Color(0xFFFF8FB5), Offset(endX, y - 5f), Offset(endX + direction * 4f, y - 10f), 2.1f)
+                        drawLine(Color(0xFFFF8FB5), Offset(endX, y - 5f), Offset(endX + direction * 5f, y - 3f), 2.1f)
+                        drawLine(Color(0xFFFFC1D5), Offset(rootX, y + 1f), Offset(endX + direction * 2f, y + 4f), 1.5f)
+                    }
+                }
+                // Глаза, маленькая улыбка и ноздри.
+                drawCircle(Color(0xFF63364E), 3.2f, Offset(40f,44f))
+                drawCircle(Color(0xFF63364E), 3.2f, Offset(62f,44f))
+                drawCircle(Color.White, 1.2f, Offset(41f,43f))
+                drawCircle(Color.White, 1.2f, Offset(63f,43f))
+                drawCircle(Color(0xFF8B526A), 1.1f, Offset(47f,54f))
+                drawCircle(Color(0xFF8B526A), 1.1f, Offset(55f,54f))
+                drawPath(Path().apply {
+                    moveTo(46f,57f); quadraticTo(51f,62f,56f,57f)
+                }, Color(0xFF9C4B78), style=Stroke(1.4f))
+                // Нежные пятнышки и блики влажной кожи.
+                listOf(Offset(34f,35f),Offset(48f,32f),Offset(66f,36f),Offset(30f,57f),Offset(70f,58f)).forEach {
+                    drawCircle(Color(0xFFFFD5E4), 1.5f, it)
+                }
+                drawOval(Color.White.copy(alpha=.28f), Offset(36f,31f), Size(15f,5f))
+            }
             "dragon","kitsune","littlegriffin","fox" -> {
                 if (petId == "fox") {
-                    // Рыжик: redesigned as a fluffy young red fox with a large brush tail.
+                    // Рыжик: более натуралистичный молодой рыжий лис с выразительной шерстью.
+                    // Пушистый хвост с характерным светлым кончиком.
                     drawPath(Path().apply {
-                        moveTo(29f,64f); quadraticTo(2f,67f,5f,88f)
-                        quadraticTo(10f,98f,27f,88f); quadraticTo(40f,81f,42f,67f); close()
-                    },dark)
+                        moveTo(31f,65f); quadraticTo(7f,61f,5f,79f)
+                        quadraticTo(2f,94f,19f,94f); quadraticTo(39f,92f,45f,73f)
+                        quadraticTo(41f,64f,31f,65f); close()
+                    }, dark)
                     drawPath(Path().apply {
-                        moveTo(9f,84f); quadraticTo(5f,65f,28f,65f)
-                        quadraticTo(39f,72f,34f,83f); quadraticTo(22f,91f,9f,84f); close()
-                    },body)
+                        moveTo(8f,81f); quadraticTo(12f,65f,30f,68f)
+                        quadraticTo(42f,72f,39f,83f); quadraticTo(28f,94f,13f,89f); close()
+                    }, body)
                     drawPath(Path().apply {
-                        moveTo(9f,83f); quadraticTo(17f,77f,30f,81f)
-                        quadraticTo(23f,91f,11f,89f); close()
-                    },light)
-                    drawOval(body,Offset(22f,48f),Size(51f,32f))
+                        moveTo(8f,83f); quadraticTo(20f,76f,37f,82f)
+                        quadraticTo(29f,94f,13f,90f); close()
+                    }, Color(0xFFFFF0D8))
+                    // Основной корпус и кремовая грудка.
+                    drawOval(body, Offset(24f,49f), Size(49f,31f))
                     drawPath(Path().apply {
-                        moveTo(29f,68f); quadraticTo(44f,61f,62f,69f)
-                        quadraticTo(55f,79f,37f,78f); close()
-                    },light)
-                    drawOval(light,Offset(31f,65f),Size(36f,14f))
+                        moveTo(44f,53f); quadraticTo(58f,53f,66f,68f)
+                        quadraticTo(56f,82f,39f,77f); quadraticTo(35f,65f,44f,53f); close()
+                    }, Color(0xFFFFE6C7))
+                    // Шея и голова.
                     drawPath(Path().apply {
-                        moveTo(58f,43f); quadraticTo(58f,20f,72f,18f)
-                        lineTo(81f,42f); quadraticTo(72f,54f,58f,53f); close()
-                    },body)
+                        moveTo(57f,53f); quadraticTo(55f,38f,67f,34f)
+                        quadraticTo(82f,34f,85f,49f); quadraticTo(81f,62f,68f,62f); close()
+                    }, body)
+                    // Уши с тёмными наружными кончиками и тёплой внутренней шерстью.
                     drawPath(Path().apply {
-                        moveTo(65f,37f); lineTo(72f,24f); lineTo(76f,42f)
-                        quadraticTo(71f,47f,65f,45f); close()
-                    },light)
+                        moveTo(59f,43f); quadraticTo(54f,20f,68f,14f)
+                        quadraticTo(76f,27f,73f,43f); close()
+                    }, dark)
                     drawPath(Path().apply {
-                        moveTo(74f,42f); quadraticTo(80f,20f,91f,23f)
-                        lineTo(88f,49f); quadraticTo(83f,56f,74f,52f); close()
-                    },body)
+                        moveTo(63f,38f); quadraticTo(61f,24f,68f,21f)
+                        lineTo(70f,39f); close()
+                    }, Color(0xFFFFB18D))
                     drawPath(Path().apply {
-                        moveTo(81f,42f); lineTo(87f,31f); lineTo(85f,48f); close()
-                    },light)
-                    drawOval(light,Offset(65f,47f),Size(23f,17f))
+                        moveTo(75f,42f); quadraticTo(79f,19f,94f,21f)
+                        quadraticTo(94f,39f,86f,51f); close()
+                    }, dark)
                     drawPath(Path().apply {
-                        moveTo(70f,53f); quadraticTo(79f,47f,88f,54f)
-                        quadraticTo(84f,65f,75f,64f); quadraticTo(68f,62f,70f,53f); close()
-                    },light)
-                    drawOval(Color(0xFFFFE9CF),Offset(72f,54f),Size(16f,10f))
-                    drawCircle(dark,2.7f,Offset(70f,47f))
-                    drawCircle(Color.White,1.1f,Offset(71f,46f))
-                    drawCircle(dark,2.5f,Offset(86f,54f))
+                        moveTo(81f,40f); quadraticTo(85f,27f,90f,27f)
+                        lineTo(86f,44f); close()
+                    }, Color(0xFFFFB18D))
+                    // Белые щёки, вытянутая мордочка и тёмный нос.
                     drawPath(Path().apply {
-                        moveTo(77f,58f); quadraticTo(80f,55f,83f,58f)
-                        quadraticTo(81f,62f,79f,61f); close()
-                    },Color(0xFF59313A))
-                    drawLine(dark,Offset(80f,61f),Offset(80f,64f),1.5f)
-                    drawLine(dark,Offset(80f,64f),Offset(76f,66f),1.2f)
-                    drawLine(dark,Offset(80f,64f),Offset(84f,66f),1.2f)
-                    drawOval(light,Offset(34f,70f),Size(15f,8f))
-                    drawOval(light,Offset(52f,70f),Size(14f,8f))
-                    drawLine(dark,Offset(39f,75f),Offset(38f,86f),4f)
-                    drawLine(dark,Offset(62f,75f),Offset(62f,86f),4f)
-                    drawOval(light,Offset(31f,83f),Size(15f,5f))
-                    drawOval(light,Offset(55f,83f),Size(15f,5f))
-                    // Soft fur tufts and warm highlights.
-                    drawPath(Path().apply { moveTo(31f,48f); quadraticTo(38f,40f,44f,48f); lineTo(39f,54f); close() },light)
-                    drawPath(Path().apply { moveTo(46f,47f); quadraticTo(54f,40f,59f,49f); lineTo(53f,54f); close() },light)
-                    drawCircle(Color(0xFFFFE8B8),2f,Offset(26f,54f))
-                    drawCircle(Color(0xFFFFE8B8),1.5f,Offset(48f,59f))
-                } else {
+                        moveTo(67f,48f); quadraticTo(78f,43f,91f,52f)
+                        quadraticTo(88f,66f,75f,66f); quadraticTo(65f,61f,67f,48f); close()
+                    }, Color(0xFFFFEBD6))
+                    drawPath(Path().apply {
+                        moveTo(77f,54f); quadraticTo(86f,50f,94f,55f)
+                        quadraticTo(89f,64f,79f,62f); close()
+                    }, Color(0xFFFFF7E9))
+                    drawCircle(Color(0xFF38252A), 3f, Offset(92f,55f))
+                    drawCircle(Color.White.copy(alpha=.8f), 1f, Offset(93f,54f))
+                    // Глаза и блики.
+                    drawOval(Color(0xFF3B261F), Offset(70f,44f), Size(5f,7f))
+                    drawCircle(Color.White, 1.5f, Offset(72f,45f))
+                    // Небольшая улыбка и усы.
+                    drawLine(dark, Offset(84f,62f), Offset(82f,65f), 1.4f)
+                    drawLine(dark, Offset(82f,65f), Offset(78f,64f), 1.2f)
+                    drawLine(dark.copy(alpha=.65f), Offset(78f,59f), Offset(66f,57f), .8f)
+                    drawLine(dark.copy(alpha=.65f), Offset(79f,62f), Offset(67f,63f), .8f)
+                    // Лапы с тёмными аккуратными носочками.
+                    drawPath(Path().apply {
+                        moveTo(34f,70f); quadraticTo(30f,78f,32f,87f)
+                        quadraticTo(40f,91f,44f,85f); lineTo(45f,73f); close()
+                    }, body)
+                    drawPath(Path().apply {
+                        moveTo(54f,72f); quadraticTo(51f,80f,54f,88f)
+                        quadraticTo(62f,91f,66f,85f); lineTo(65f,72f); close()
+                    }, body)
+                    drawOval(Color(0xFF4A302A), Offset(30f,84f), Size(15f,6f))
+                    drawOval(Color(0xFF4A302A), Offset(52f,84f), Size(16f,6f))
+                    // Тонкие пряди, контуры шерсти и светлые отметины.
+                    listOf(
+                        Offset(31f,53f) to Offset(40f,58f),
+                        Offset(39f,50f) to Offset(47f,55f),
+                        Offset(48f,51f) to Offset(55f,56f),
+                        Offset(56f,55f) to Offset(62f,60f),
+                        Offset(35f,62f) to Offset(44f,65f),
+                        Offset(47f,64f) to Offset(55f,67f)
+                    ).forEach { (a,b) -> drawLine(Color(0xFFFFC184), a, b, 1.2f) }
+                    drawPath(Path().apply {
+                        moveTo(58f,51f); quadraticTo(62f,46f,67f,48f)
+                        lineTo(63f,55f); close()
+                    }, Color(0xFFFFD29B))
+                    drawCircle(Color(0xFFFFE5B9), 1.7f, Offset(27f,58f))
+                    drawCircle(Color(0xFFFFE5B9), 1.4f, Offset(44f,73f))
+                }
                     drawOval(body,Offset(22f,47f),Size(50f,30f)); drawCircle(light,13f,Offset(69f,42f))
                     drawPath(Path().apply{moveTo(61f,34f);lineTo(59f,17f);lineTo(71f,32f);close()},body)
                     drawPath(Path().apply{moveTo(70f,33f);lineTo(81f,20f);lineTo(78f,40f);close()},body)
