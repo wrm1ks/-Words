@@ -3,6 +3,7 @@ package com.pryatkiwords.mobile
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -29,9 +30,9 @@ fun FrameArtwork(
     circular: Boolean = false
 ) {
     val color = frameColor(frameId)
-    val animated = frameId in setOf("cosmic","prism","inferno","stardust","emerald","royalblue","newyear_aurora")
+    val animated = frameId in setOf("cosmic","prism","inferno","stardust","emerald","royalblue","newyear_classic","newyear_aurora")
     val transition = rememberInfiniteTransition(label = "frameParticles")
-    val phase by transition.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(2600), repeatMode = RepeatMode.Restart), label = "particlePhase")
+    val phase by transition.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(16000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "particlePhase")
     Canvas(modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -68,6 +69,20 @@ fun FrameArtwork(
                 drawCircle(if(index%2==0) red else Color(0xFF26734D), w*.032f, center)
                 drawCircle(ivory, w*.012f, Offset(center.x-w*.018f,center.y-w*.018f))
             }
+            // Subtle twinkles keep the festive frame animated without moving its outline.
+            val sparklePoints = if (circular) {
+                listOf(Offset(.5f,.07f),Offset(.93f,.5f),Offset(.5f,.93f),Offset(.07f,.5f),
+                    Offset(.22f,.22f),Offset(.78f,.22f),Offset(.22f,.78f),Offset(.78f,.78f))
+            } else {
+                listOf(Offset(.12f,.12f),Offset(.5f,.08f),Offset(.88f,.12f),Offset(.92f,.5f),
+                    Offset(.88f,.88f),Offset(.5f,.92f),Offset(.12f,.88f),Offset(.08f,.5f))
+            }
+            sparklePoints.forEachIndexed { index, point ->
+                val pulse = .22f + .72f * (.5f + .5f * kotlin.math.sin((phase * 6.28318f + index * .83f).toDouble()).toFloat())
+                val center = Offset(point.x*w, point.y*h)
+                drawCircle(ivory.copy(alpha=pulse), w*.018f, center)
+                drawCircle(gold.copy(alpha=pulse*.8f), w*.034f, center, style=Stroke(w*.009f))
+            }
             // Tiny evergreen sprigs make this a festive ornament, not a standard outline.
             if (!circular) {
                 for (side in listOf(.12f,.88f)) {
@@ -90,17 +105,6 @@ fun FrameArtwork(
                 drawRoundRect(aurora, Offset(w*.075f,h*.075f), Size(w*.85f,h*.85f), CornerRadius(w*.19f), style=Stroke(w*.11f))
                 drawRoundRect(Color(0xFFBDFBFF).copy(alpha=.9f), Offset(w*.18f,h*.18f), Size(w*.64f,h*.64f), CornerRadius(w*.14f), style=Stroke(w*.025f))
                 drawRoundRect(Color.White.copy(alpha=.45f), Offset(w*.235f,h*.235f), Size(w*.53f,h*.53f), CornerRadius(w*.11f), style=Stroke(w*.012f))
-            }
-            repeat(3) { band ->
-                val y = h*(.28f+band*.20f) + kotlin.math.sin((phase*6.28318f+band).toDouble()).toFloat()*h*.035f
-                val wave = Path().apply {
-                    moveTo(-w*.05f,y+h*.06f)
-                    cubicTo(w*.22f,y-h*.13f,w*.34f,y+h*.15f,w*.53f,y)
-                    cubicTo(w*.72f,y-h*.14f,w*.83f,y+h*.10f,w*1.05f,y-h*.035f)
-                }
-                val waveColor = listOf(Color(0xFF77F0D0),Color(0xFF8DDFFF),Color(0xFFC7A5FF))[band]
-                drawPath(wave, waveColor.copy(alpha=.24f+.18f*band), style=Stroke(w*.035f))
-                drawPath(wave, Color.White.copy(alpha=.26f), style=Stroke(w*.009f))
             }
             // Aurora particles radiate outward from the frame edge in colored circular waves.
             val cx = w * .5f
