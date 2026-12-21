@@ -1160,18 +1160,18 @@ fun CoinIcon(modifier: Modifier = Modifier) {
 private fun FeatureArtwork(kind: String, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width; val h = size.height; val cx = w / 2f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .075f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .075f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         when (kind) {
             "events" -> {
-                val p = Path().apply { moveTo(cx,h*.08f); lineTo(w*.88f,h*.22f); lineTo(w*.82f,h*.66f); quadraticTo(cx,h*.96f,w*.18f,h*.66f); lineTo(w*.12f,h*.22f); close() }
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.08f); lineTo(w*.88f,h*.22f); lineTo(w*.82f,h*.66f); quadraticTo(cx,h*.96f,w*.18f,h*.66f); lineTo(w*.12f,h*.22f); close() }
                 drawPath(p,Color(0xFF6D55D9)); drawPath(p,Color(0xFFC9B9FF),style=stroke)
-                drawLine(Color.White,Offset(w*.31f,h*.49f),Offset(w*.45f,h*.63f),w*.08f,cap=StrokeCap.Round)
-                drawLine(Color.White,Offset(w*.45f,h*.63f),Offset(w*.72f,h*.34f),w*.08f,cap=StrokeCap.Round)
+                drawLine(Color.White,Offset(w*.31f,h*.49f),Offset(w*.45f,h*.63f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(Color.White,Offset(w*.45f,h*.63f),Offset(w*.72f,h*.34f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
             }
             "calendar" -> {
                 drawRoundRect(Color(0xFF2E9F9A),Offset(w*.12f,h*.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f))
                 drawRoundRect(Color(0xFFB7FFF0),Offset(w*.12f,h*.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f),style=stroke)
-                drawLine(Color(0xFFFFD477),Offset(w*.3f,h*.08f),Offset(w*.3f,h*.28f),w*.08f,cap=StrokeCap.Round); drawLine(Color(0xFFFFD477),Offset(w*.7f,h*.08f),Offset(w*.7f,h*.28f),w*.08f,cap=StrokeCap.Round)
+                drawLine(Color(0xFFFFD477),Offset(w*.3f,h*.08f),Offset(w*.3f,h*.28f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round); drawLine(Color(0xFFFFD477),Offset(w*.7f,h*.08f),Offset(w*.7f,h*.28f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
                 for(row in 0..1) for(col in 0..2) drawCircle(Color.White,w*.045f,Offset(w*(.3f+col*.2f),h*(.49f+row*.2f)))
                 drawCircle(Color(0xFFFFD477),w*.07f,Offset(w*.7f,h*.69f))
             }
@@ -1186,7 +1186,7 @@ private fun FeatureArtwork(kind: String, modifier: Modifier = Modifier) {
                 val colors=listOf(Color(0xFF41C6C1),Color(0xFF8A65E8),Color(0xFFFFC45B),Color(0xFFE56D9A))
                 colors.forEachIndexed { i,col -> drawArc(col,i*90f,90f,true,Offset(w*.1f,h*.1f),androidx.compose.ui.geometry.Size(w*.8f,h*.8f)) }
                 drawCircle(Color(0xFF211A42),w*.17f); drawCircle(Color(0xFFFFE6A1),w*.12f)
-                val pointer=Path().apply { moveTo(cx,h*.02f); lineTo(w*.38f,h*.25f); lineTo(w*.62f,h*.25f); close() }; drawPath(pointer,Color(0xFFFFD477))
+                val pointer=androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.02f); lineTo(w*.38f,h*.25f); lineTo(w*.62f,h*.25f); close() }; drawPath(pointer,Color(0xFFFFD477))
             }
         }
     }
