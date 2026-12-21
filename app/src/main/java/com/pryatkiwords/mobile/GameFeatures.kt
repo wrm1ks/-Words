@@ -332,69 +332,64 @@ fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
 }
 
 @Composable
-fun FeatureHubScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
+fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onRoulette: () -> Unit, onBack: () -> Unit) {
     var weekly by remember { mutableStateOf(false) }
-    var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
-    var rouletteMultiplier by remember { mutableIntStateOf(1) }
-    val tasks=GameFeatures.getTasks(game,weekly)
-    val todayClaimed=game.lastDailyClaim>0 && java.time.Instant.ofEpochMilli(game.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate()==LocalDate.now()
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp),contentPadding=PaddingValues(top=20.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("СОБЫТИЯ И НАГРАДЫ",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Black); Text("Задания, рулетка и титулы",color=Color(0xFFAAA6C9),fontSize=11.sp) }; TextButton(onClick=onBack){Text("Назад")} } }
-        item { FeaturePanel("🎁 ЕЖЕДНЕВНАЯ НАГРАДА","Серия: ${game.dailyStreak} дней") {
-            Button(onClick={ val (s,msg)=GameFeatures.claimDaily(game); onUpdate(s); notify(msg) },enabled=!todayClaimed){Text(if(todayClaimed) "Получено сегодня" else "Забрать награду")}
-        } }
-        item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected=!weekly,onClick={weekly=false},label={Text("Ежедневные")})
-            FilterChip(selected=weekly,onClick={weekly=true},label={Text("Еженедельные")})
-        } }
-        items(tasks,key={ (if(it.weekly)"w_" else "d_")+it.id }) { task ->
-            FeaturePanel(if(task.weekly)"📅 НЕДЕЛЯ" else "⚡ СЕГОДНЯ",task.title) {
-                LinearProgressIndicator(progress={task.progress.toFloat()/task.target},modifier=Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                    Text("${task.progress.coerceAtMost(task.target)} / ${task.target}",color=Color(0xFFAAA6C9),fontSize=11.sp)
-                    Text("+${task.reward} 🪙",color=Color(0xFFFFD477),fontWeight=FontWeight.Bold)
+    val tasks = GameFeatures.getTasks(game, weekly)
+    val todayClaimed = game.lastDailyClaim > 0 && java.time.Instant.ofEpochMilli(game.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("СОБЫТИЯ И НАГРАДЫ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text("Задания и ежедневные награды", color = Color(0xFFAAA6C9), fontSize = 11.sp)
                 }
-                if(task.claimed || task.progress>=task.target) Text("✓ Выполнено",color=Color(0xFF63E4E8),fontSize=11.sp)
+                TextButton(onClick = onBack) { Text("Назад") }
             }
         }
-        item { FeaturePanel("🎰 РУЛЕТКА","Вращений: ${GameFeatures.rouletteCount(game)} · 10 монет за прокрут") {
-            Text("Выбери количество прокруток. Каждая даёт 1–3 подсказки 💡 или открывающих подсказок 🔍.",color=Color(0xFFAAA6C9),fontSize=11.sp)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
-                listOf(1,2,3,5,10).forEach { n ->
-                    FilterChip(selected=rouletteMultiplier==n,onClick={rouletteMultiplier=n},label={Text("×$n")})
-                }
-            }
-            Button(onClick={val (s,msg)=GameFeatures.spin(game,rouletteMultiplier);onUpdate(s);notify(msg)},enabled=game.coins>=rouletteMultiplier*10){
-                Text("Крутить ×$rouletteMultiplier · ${rouletteMultiplier*10} 🪙")
-            }
+        item { FeaturePanel("ЕЖЕДНЕВНАЯ НАГРАДА", "Серия: ${game.dailyStreak} дней") {
+            Button(onClick = { val (s, msg) = GameFeatures.claimDaily(game); onUpdate(s); notify(msg) }, enabled = !todayClaimed) { Text(if (todayClaimed) "Получено сегодня" else "Забрать награду") }
         } }
-        item { FeaturePanel("🏅 ТИТУЛЫ","Выбери отображаемое звание") {
-            GameFeatures.titles(game).forEach { (id,name) ->
-                Row(Modifier.fillMaxWidth().clickable { selectedTitle=id; onUpdate(GameFeatures.selectTitle(game,id)) }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text(name,color=Color.White,modifier=Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
-                    RadioButton(selected=selectedTitle==id,onClick={selectedTitle=id;onUpdate(GameFeatures.selectTitle(game,id))})
-                }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !weekly, onClick = { weekly = false }, label = { Text("Ежедневные") })
+                FilterChip(selected = weekly, onClick = { weekly = true }, label = { Text("Еженедельные") })
             }
-        } }
-        item { FeaturePanel("🌌 СЕЗОННЫЕ СОБЫТИЯ","Зимний сезон и ранее полученные оформления") {
-            Text("Купленные ранее праздничные предметы сохранены. Их можно включать и выключать здесь.",color=Color(0xFFAAA6C9),fontSize=11.sp)
-            val legacyNames = mapOf("party_skin" to "🎉 Праздничная тема меню", "cake_skin" to "🎂 Тема игрового поля", "sparkle_skin" to "✨ Эффект конфетти")
-            val ownedLegacy = GameFeatures.legacyEventItems(game).filter { it in legacyNames.keys }
-            if (ownedLegacy.isEmpty()) {
-                Text("Ранее купленных праздничных оформлений в сохранении нет.",color=Color(0xFFAAA6C9),fontSize=10.sp)
-            } else {
-                val selectedLegacy = GameFeatures.selectedEventItems(game)
-                ownedLegacy.forEach { id ->
-                    Row(Modifier.fillMaxWidth().clickable { onUpdate(GameFeatures.toggleEventItem(game,id)) }.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Text(legacyNames[id] ?: id,color=Color.White,modifier=Modifier.weight(1f),fontSize=11.sp)
-                        Switch(checked=id in selectedLegacy,onCheckedChange={onUpdate(GameFeatures.toggleEventItem(game,id))})
-                    }
+        }
+        items(tasks, key = { (if (it.weekly) "w_" else "d_") + it.id }) { task ->
+            FeaturePanel(if (task.weekly) "НЕДЕЛЯ" else "СЕГОДНЯ", task.title) {
+                LinearProgressIndicator(progress = { task.progress.toFloat() / task.target }, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("${task.progress.coerceAtMost(task.target)} / ${task.target}", color = Color(0xFFAAA6C9), fontSize = 11.sp)
+                    Text("+${task.reward} монет", color = Color(0xFFFFD477), fontWeight = FontWeight.Bold)
                 }
+                if (task.claimed || task.progress >= task.target) Text("Выполнено", color = Color(0xFF63E4E8), fontSize = 11.sp)
             }
-        } }
+        }
+        item { ActionRow("🎰", "Рулетка", "Перейти к отдельному окну прокруток", onRoulette) }
     }
 }
 
+@Composable
+fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
+    var multiplier by remember { mutableIntStateOf(1) }
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageHeader("РУЛЕТКА", "Испытай удачу и получи подсказки", onBack)
+        CoinPill(game.coins)
+        FeaturePanel("ПРОКРУТКИ", "Всего вращений: ${GameFeatures.rouletteCount(game)}") {
+            Text("Одна прокрутка стоит 10 монет. Награда — подсказки или полные открытия слов.", color = Color(0xFFAAA6C9), fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(1, 2, 3, 5, 10).forEach { count -> FilterChip(selected = multiplier == count, onClick = { multiplier = count }, label = { Text("×$count") }) }
+            }
+            Button(onClick = { val (next, message) = GameFeatures.spin(game, multiplier); onUpdate(next); notify(message) }, enabled = game.coins >= multiplier * 10, modifier = Modifier.fillMaxWidth()) {
+                Text("Крутить ×$multiplier · ${multiplier * 10} монет")
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FeaturePanel("ПОДСКАЗКИ", "Обычные: ${game.hints}") { Text("Помогают открыть букву на поле.", color = TextMuted, fontSize = 10.sp) }
+            FeaturePanel("ОТКРЫТИЯ", "Полные: ${game.revealHints}") { Text("Открывают следующее слово.", color = TextMuted, fontSize = 10.sp) }
+        }
+    }
+}
 @Composable
 private fun FeaturePanel(title:String,subtitle:String,content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF24204A),Color(0xFF17162F))),RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(.08f),RoundedCornerShape(20.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
