@@ -627,9 +627,9 @@ private fun DepthText(
 }
 
 @Composable
-private fun ProfileStat(symbol: String, value: String, label: String, modifier: Modifier = Modifier, coin: Boolean = false) {
+private fun ProfileStat(symbol: String, value: String, label: String, modifier: Modifier = Modifier, coin: Boolean = false, onClick: (() -> Unit)? = null) {
     Column(
-        modifier
+        (if (onClick != null) modifier.clickable(onClick = onClick) else modifier)
             .heightIn(min = 104.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF211E43), Color(0xFF17162F))))
@@ -880,6 +880,16 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
 @Composable
 private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit, onUpdate: (GameState) -> Unit) {
     var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
+    var coinTapCount by remember { mutableIntStateOf(0) }
+    var showAdminLogin by remember { mutableStateOf(false) }
+    var adminUnlocked by remember { mutableStateOf(false) }
+    var adminPassword by remember { mutableStateOf("") }
+    LaunchedEffect(coinTapCount) {
+        if (coinTapCount > 0) {
+            kotlinx.coroutines.delay(1800)
+            coinTapCount = 0
+        }
+    }
     val selectedThemes = GameFeatures.selectedEventItems(game)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack) }
@@ -904,7 +914,7 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProfileStat("Aa", game.totalWords.toString(), "СЛОВ", Modifier.weight(1f).fillMaxWidth())
                 ProfileStat("✦", game.totalBonus.toString(), "БОНУСНЫЕ СЛОВА", Modifier.weight(1f).fillMaxWidth())
-                ProfileStat("", game.totalCoinsEarned.toString(), "МОНЕТЫ", Modifier.weight(1f).fillMaxWidth(), coin = true)
+                ProfileStat("", game.totalCoinsEarned.toString(), "МОНЕТЫ", Modifier.weight(1f).fillMaxWidth(), coin = true, onClick = { coinTapCount++; if (coinTapCount >= 7) { coinTapCount = 0; showAdminLogin = true } })
             }
         }
         item { ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements) }
@@ -967,6 +977,124 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         item { Text("Импорт не удаляет исходное сохранение в браузере.", color = TextMuted, fontSize = 10.sp) }
     }
 }
+
+    if (showAdminLogin) {
+        Dialog(onDismissRequest = { showAdminLogin = false; adminPassword = "" }) {
+            GlassCard {
+                Text("🔐 АДМИНИСТРАТОР", color = Gold, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Text("Введите пароль для открытия панели", color = TextMuted, fontSize = 11.sp)
+                OutlinedTextField(
+                    value = adminPassword,
+                    onValueChange = { adminPassword = it },
+                    label = { Text("Пароль") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { showAdminLogin = false; adminPassword = "" }, modifier = Modifier.weight(1f)) { Text("Отмена") }
+                    Button(onClick = {
+                        if (adminPassword == "GLo8dx!skpbrcc") {
+                            showAdminLogin = false
+                            adminUnlocked = true
+                            adminPassword = ""
+                        } else {
+                            adminPassword = ""
+                        }
+                    }, modifier = Modifier.weight(1f)) { Text("Войти") }
+                }
+            }
+        }
+    }
+    if (adminUnlocked) {
+        AdminPanelDialog(catalog, game, onUpdate) { adminUnlocked = false }
+    }
+}
+
+@Composable
+private fun AdminPanelDialog(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, onClose: () -> Unit) {
+    var coins by remember { mutableStateOf("1000") }
+    var words by remember { mutableStateOf("100") }
+    var xp by remember { mutableStateOf("1000") }
+    var hints by remember { mutableStateOf("50") }
+    var candies by remember { mutableStateOf("100") }
+    fun amount(raw: String): Int = raw.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+    Dialog(onDismissRequest = onClose) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 680.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = Deep,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Purple.copy(.7f)),
+            tonalElevation = 12.dp
+        ) {
+            LazyColumn(
+                modifier = Modifier.padding(18.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("⚙ АДМИН-ПАНЕЛЬ", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            Text("Выдача ресурсов и разблокировка контента", color = TextMuted, fontSize = 10.sp)
+                        }
+                        Text("✕", color = TextMuted, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onClose).padding(5.dp))
+                    }
+                }
+                item { AdminAmountField("Монеты", coins, { coins = it }) }
+                item { Button(onClick = { val n=amount(coins); if(n>0) onUpdate(game.copy(coins=(game.coins.toLong()+n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),totalCoinsEarned=(game.totalCoinsEarned.toLong()+n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())) }, modifier = Modifier.fillMaxWidth()) { Text("➕ Выдать монеты") } }
+                item { AdminAmountField("Слова в статистику", words, { words = it }) }
+                item {
+                    Button(onClick = {
+                        val n=amount(words)
+                        if(n>0) {
+                            val validWords=catalog.levels.flatMap { it.words + it.bonus }.distinct()
+                            val found=game.bookFoundWords + validWords.take(n)
+                            onUpdate(game.copy(totalWords=(game.totalWords.toLong()+n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),bookFoundWords=found))
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("🔤 Выдать слова") }
+                }
+                item { AdminAmountField("Опыт", xp, { xp = it }) }
+                item { Button(onClick = { val n=amount(xp); if(n>0) onUpdate(game.copy(xp=(game.xp.toLong()+n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())) }, modifier = Modifier.fillMaxWidth()) { Text("⭐ Выдать опыт") } }
+                item { AdminAmountField("Подсказки", hints, { hints = it }) }
+                item { Button(onClick = { val n=amount(hints); if(n>0) onUpdate(game.copy(hints=(game.hints.toLong()+n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())) }, modifier = Modifier.fillMaxWidth()) { Text("💡 Выдать подсказки") } }
+                item { AdminAmountField("Новогодние леденцы", candies, { candies = it }) }
+                item { Button(onClick = { val n=amount(candies); if(n>0) onUpdate(GameFeatures.addNewYearCandies(game,n)) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF287C91))) { Text("🍬 Выдать леденцы") } }
+                item { Divider(color = Purple.copy(.35f)) }
+                item {
+                    Button(onClick = { onUpdate(game.copy(ownedPets=game.ownedPets+catalog.pets.map { it.id })) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF426B91))) { Text("🐾 Выдать ВСЕХ питомцев (${game.ownedPets.size}/${catalog.pets.size})") }
+                }
+                item {
+                    Button(onClick = { onUpdate(game.copy(ownedFrames=game.ownedFrames+catalog.frames.map { it.id })) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF66539D))) { Text("🖼 Выдать ВСЕ рамки (${game.ownedFrames.size}/${catalog.frames.size})") }
+                }
+                item {
+                    Button(onClick = { onUpdate(game.copy(achievements=game.achievements+catalog.achievements.map { it.id })) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8A642D))) { Text("🏆 Открыть все достижения") }
+                }
+                item {
+                    Button(onClick = {
+                        val allPetXp=catalog.pets.associate { it.id to 900 }
+                        onUpdate(game.copy(petXp=game.petXp+allPetXp))
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF287C78))) { Text("🐉 Максимальный уровень всех питомцев") }
+                }
+                item { OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Закрыть админку") } }
+                item { Text("Изменения сохраняются в текущем игровом сохранении.", color = TextMuted, fontSize = 9.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminAmountField(label: String, value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onValueChange(it.filter(Char::isDigit).take(9)) },
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
+    )
+}
+
 @Composable
 private fun ChestArtwork(kind: String, modifier: Modifier = Modifier) {
     val secret = kind == "secret"
