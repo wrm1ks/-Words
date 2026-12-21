@@ -229,7 +229,6 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                         drawPath(Path().apply{moveTo(42f,43f);quadraticTo(26f,14f,48f,22f);lineTo(55f,47f);close()},glow)
                         drawPath(Path().apply{moveTo(65f,34f);lineTo(73f,19f);lineTo(80f,39f);close()},light)
                     }
-                    }
                 }
             }
             else -> {
