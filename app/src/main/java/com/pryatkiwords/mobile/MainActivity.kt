@@ -294,20 +294,20 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactFeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает", Modifier.weight(1f), onChests)
+                CompactFeatureTile("chests", "Сундуки", "${game.pendingChests.size} ожидает", Modifier.weight(1f), onChests)
                 CompactFeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней", Modifier.weight(1f), onWorlds)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactFeatureTile("🎯", "События и задания", "Ежедневные и недельные", Modifier.weight(1f), onFeatures)
-                CompactFeatureTile("✧", "Рулетка", "Колесо наград", Modifier.weight(1f), onRoulette)
+                CompactFeatureTile("events", "События и задания", "Ежедневные и недельные", Modifier.weight(1f), onFeatures)
+                CompactFeatureTile("roulette", "Рулетка", "Колесо наград", Modifier.weight(1f), onRoulette)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompactFeatureTile("📖", "Книга слов", "${game.bookFoundWords.size} найдено", Modifier.weight(1f), onWordBook)
-                CompactFeatureTile("🎁", "Календарь наград", "30 дней подарков", Modifier.weight(1f), onDailyCalendar)
+                CompactFeatureTile("calendar", "Календарь наград", "30 дней подарков", Modifier.weight(1f), onDailyCalendar)
             }
         }
         // Winter shop intentionally remains the only full-width shortcut.
@@ -1156,9 +1156,44 @@ fun CoinIcon(modifier: Modifier = Modifier) {
         Text(label, color = TextMuted, fontSize = 8.sp, letterSpacing = .8.sp)
     }
 }
+@Composable
+private fun FeatureArtwork(kind: String, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height; val cx = w / 2f
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .075f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        when (kind) {
+            "events" -> {
+                val p = Path().apply { moveTo(cx,h*.08f); lineTo(w*.88f,h*.22f); lineTo(w*.82f,h*.66f); quadraticTo(cx,h*.96f,w*.18f,h*.66f); lineTo(w*.12f,h*.22f); close() }
+                drawPath(p,Color(0xFF6D55D9)); drawPath(p,Color(0xFFC9B9FF),style=stroke)
+                drawLine(Color.White,Offset(w*.31f,h*.49f),Offset(w*.45f,h*.63f),w*.08f,cap=StrokeCap.Round)
+                drawLine(Color.White,Offset(w*.45f,h*.63f),Offset(w*.72f,h*.34f),w*.08f,cap=StrokeCap.Round)
+            }
+            "calendar" -> {
+                drawRoundRect(Color(0xFF2E9F9A),Offset(w*.12f,h*.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f))
+                drawRoundRect(Color(0xFFB7FFF0),Offset(w*.12f,h*.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f),style=stroke)
+                drawLine(Color(0xFFFFD477),Offset(w*.3f,h*.08f),Offset(w*.3f,h*.28f),w*.08f,cap=StrokeCap.Round); drawLine(Color(0xFFFFD477),Offset(w*.7f,h*.08f),Offset(w*.7f,h*.28f),w*.08f,cap=StrokeCap.Round)
+                for(row in 0..1) for(col in 0..2) drawCircle(Color.White,w*.045f,Offset(w*(.3f+col*.2f),h*(.49f+row*.2f)))
+                drawCircle(Color(0xFFFFD477),w*.07f,Offset(w*.7f,h*.69f))
+            }
+            "chests" -> {
+                drawRoundRect(Color(0xFFB97835),Offset(w*.12f,h*.35f),androidx.compose.ui.geometry.Size(w*.76f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.1f))
+                drawRoundRect(Color(0xFFFFD477),Offset(w*.12f,h*.35f),androidx.compose.ui.geometry.Size(w*.76f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.1f),style=stroke)
+                drawArc(Color(0xFFE7A94F),180f,180f,true,Offset(w*.12f,h*.13f),androidx.compose.ui.geometry.Size(w*.76f,h*.46f))
+                drawArc(Color(0xFFFFD477),180f,180f,true,Offset(w*.12f,h*.13f),androidx.compose.ui.geometry.Size(w*.76f,h*.46f),style=stroke)
+                drawRoundRect(Color(0xFFFFE6A1),Offset(w*.43f,h*.43f),androidx.compose.ui.geometry.Size(w*.14f,h*.23f),androidx.compose.ui.geometry.CornerRadius(w*.04f))
+            }
+            "roulette" -> {
+                val colors=listOf(Color(0xFF41C6C1),Color(0xFF8A65E8),Color(0xFFFFC45B),Color(0xFFE56D9A))
+                colors.forEachIndexed { i,col -> drawArc(col,i*90f,90f,true,Offset(w*.1f,h*.1f),androidx.compose.ui.geometry.Size(w*.8f,h*.8f)) }
+                drawCircle(Color(0xFF211A42),w*.17f); drawCircle(Color(0xFFFFE6A1),w*.12f)
+                val pointer=Path().apply { moveTo(cx,h*.02f); lineTo(w*.38f,h*.25f); lineTo(w*.62f,h*.25f); close() }; drawPath(pointer,Color(0xFFFFD477))
+            }
+        }
+    }
+}
 @Composable private fun CompactFeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
     Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.2f), RoundedCornerShape(22.dp)).clickable(onClick = click).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(icon, fontSize = 27.sp)
+        FeatureArtwork(icon, Modifier.size(38.dp))
         Spacer(Modifier.height(7.dp))
         Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
