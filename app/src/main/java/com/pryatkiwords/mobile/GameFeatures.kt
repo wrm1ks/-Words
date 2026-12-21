@@ -421,7 +421,11 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
                 Text("Колесо наград • каждый прокрут — сюрприз", color = Color(0xFFAAA6C9), fontSize = 10.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("${game.coins}", color = Color(0xFFFFD477), fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CoinIcon(Modifier.size(19.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("\${game.coins}", color = Color(0xFFFFD477), fontSize = 17.sp, fontWeight = FontWeight.Black)
+                }
                 Text("МОНЕТЫ", color = Color(0xFFAAA6C9), fontSize = 8.sp, letterSpacing = 1.sp)
             }
         }
