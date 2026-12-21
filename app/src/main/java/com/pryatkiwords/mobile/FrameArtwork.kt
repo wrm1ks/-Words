@@ -102,6 +102,21 @@ fun FrameArtwork(
                 drawPath(wave, waveColor.copy(alpha=.24f+.18f*band), style=Stroke(w*.035f))
                 drawPath(wave, Color.White.copy(alpha=.26f), style=Stroke(w*.009f))
             }
+            // Aurora particles radiate outward from the frame edge in colored circular waves.
+            val cx = w * .5f
+            val cy = h * .5f
+            val colors = listOf(Color(0xFF53DDE0),Color(0xFFB58BFF),Color(0xFFFFD77A),Color(0xFF66E6B7))
+            repeat(28) { i ->
+                val angle = i * (Math.PI * 2.0 / 28.0) + phase * .42
+                val travel = (phase + (i % 4) * .25f) % 1f
+                val baseRadius = if(circular) w*.455f else w*.44f
+                val radius = baseRadius + travel * w*.18f
+                val dot = w * (.012f + (1f-travel)*.018f)
+                val center = Offset(cx + kotlin.math.cos(angle).toFloat()*radius, cy + kotlin.math.sin(angle).toFloat()*radius)
+                val color = colors[i%colors.size]
+                drawCircle(color.copy(alpha=(1f-travel)*.72f),dot*2.2f,center)
+                drawCircle(color.copy(alpha=(1f-travel)*.95f),dot,center)
+            }
             repeat(10) { i ->
                 val x = ((i*29f/10f) + phase * (if (i % 2 == 0) 18f else -12f) + 100f) % 100f
                 val y = ((i*43f/10f) + phase*(if(i%2==0) -22f else 16f) + 100f) % 100f
