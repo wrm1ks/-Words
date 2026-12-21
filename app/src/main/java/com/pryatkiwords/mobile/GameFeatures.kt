@@ -424,7 +424,7 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CoinIcon(Modifier.size(19.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("\${game.coins}", color = Color(0xFFFFD477), fontSize = 17.sp, fontWeight = FontWeight.Black)
+                    Text("${game.coins}", color = Color(0xFFFFD477), fontSize = 17.sp, fontWeight = FontWeight.Black)
                 }
                 Text("МОНЕТЫ", color = Color(0xFFAAA6C9), fontSize = 8.sp, letterSpacing = 1.sp)
             }
@@ -508,8 +508,8 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
                     spins += multiplier
                     isSpinning = true
                     rewardDialog = buildList {
-                        if (outcome.hints > 0) add(RewardDisplay("+\${outcome.hints}", "подсказки", "hint"))
-                        if (outcome.reveals > 0) add(RewardDisplay("+\${outcome.reveals}", "полные открытия слов", "reveal"))
+                        if (outcome.hints > 0) add(RewardDisplay("+${outcome.hints}", "подсказки", "hint"))
+                        if (outcome.reveals > 0) add(RewardDisplay("+${outcome.reveals}", "полные открытия слов", "reveal"))
                     }
                 } else notify(outcome.message)
             }, enabled = game.coins >= multiplier * 10 && !isSpinning, modifier = Modifier.fillMaxWidth(),
