@@ -471,12 +471,11 @@ fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
             }
         } }
         item { Text("Сезонные предметы, купленные ранее, остаются в сохранении. Их включение доступно в разделе «События».",color=Color(0xFFAAA6C9),fontSize=10.sp) }
-        item { NewYearEventPanel(game,onUpdate,notify) }
     }
 }
 
 @Composable
-private fun NewYearEventPanel(game: GameState,onUpdate:(GameState)->Unit,notify:(String)->Unit) {
+fun NewYearEventPanel(game: GameState,onUpdate:(GameState)->Unit,notify:(String)->Unit) {
     var rewardDialog by remember { mutableStateOf<List<RewardDisplay>?>(null) }
     val candies=GameFeatures.newYearCandies(game)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF173C55),Color(0xFF34214F),Color(0xFF572746)))).border(1.dp,Color(0xFFFFD98A).copy(.65f),RoundedCornerShape(22.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
