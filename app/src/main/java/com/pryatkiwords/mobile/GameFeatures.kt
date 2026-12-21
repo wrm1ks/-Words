@@ -483,7 +483,7 @@ fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (St
                 TextButton(onClick = onBack) { Text("Назад") }
             }
         }
-        item { FeaturePanel("ЕЖЕДНЕВНАЯ НАГРАДА", "Серия: ${game.dailyStreak} дней") {
+        item { FeaturePanel("ЕЖЕДНЕВНАЯ НАГРАДА", "Ежедневный бонус за вход в игру") {
             Button(onClick = { val (s, msg) = GameFeatures.claimDaily(game); onUpdate(s); notify(msg) }, enabled = !todayClaimed) { Text(if (todayClaimed) "Получено сегодня" else "Забрать награду") }
         } }
         item {
