@@ -1231,12 +1231,30 @@ private fun FeatureArtwork(kind: String, modifier: Modifier = Modifier) {
                 drawCircle(Color.White.copy(.8f), w*.035f, point(.28f,.22f))
             }
             "secret" -> {
-                drawCircle(Color(0xFF33205F), w*.46f, point(.5f,.5f))
-                drawCircle(Color(0xFFB18CFF), w*.34f, point(.5f,.5f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.09f))
-                drawArc(Color(0xFF61DDE8), 35f, 280f, false, point(.22f,.22f), androidx.compose.ui.geometry.Size(w*.56f,h*.56f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.075f))
-                drawCircle(Color(0xFFFFD477), w*.09f, point(.5f,.5f))
-                drawCircle(Color.White, w*.035f, point(.78f,.18f))
-                drawCircle(Color.White, w*.025f, point(.19f,.72f))
+                // Dimensional ancient portal: stone frame, luminous inner ring and a swirling rift.
+                drawCircle(Color(0xFF17132F), w*.49f, point(.5f,.5f))
+                drawCircle(Color(0xFF33245E), w*.43f, point(.5f,.5f))
+                drawArc(Color(0xFF9276C8), 180f, 180f, false, point(.16f,.12f), androidx.compose.ui.geometry.Size(w*.68f,h*.78f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.13f))
+                drawArc(Color(0xFF4A3A78), 0f, 180f, false, point(.16f,.12f), androidx.compose.ui.geometry.Size(w*.68f,h*.78f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.13f))
+                // Individual stone blocks around the arch.
+                for(i in 0..5) {
+                    val angle=Math.PI*(1.08+i*.168)
+                    val x=cx+kotlin.math.cos(angle).toFloat()*w*.39f
+                    val y=cy+kotlin.math.sin(angle).toFloat()*h*.39f
+                    drawCircle(if(i%2==0) Color(0xFFB5A0E4) else Color(0xFF7966AE),w*.075f,Offset(x,y))
+                    drawCircle(Color(0xFFD8CCF2).copy(.65f),w*.025f,Offset(x-w*.018f,y-w*.025f))
+                }
+                drawOval(Color(0xFF10152F),point(.29f,.22f),androidx.compose.ui.geometry.Size(w*.42f,h*.59f))
+                drawOval(Brush.radialGradient(listOf(Color(0xFFB9FFFF),Color(0xFF5BE5E8),Color(0xFF7257D8),Color(0x00291B62)),center=point(.5f,.49f),radius=w*.37f),point(.31f,.22f),androidx.compose.ui.geometry.Size(w*.38f,h*.58f))
+                drawArc(Color(0xFFE5FFFF),210f,250f,false,point(.31f,.22f),androidx.compose.ui.geometry.Size(w*.38f,h*.58f),style=androidx.compose.ui.graphics.drawscope.Stroke(w*.045f))
+                drawArc(Color(0xFF9B7CFF),35f,230f,false,point(.34f,.27f),androidx.compose.ui.geometry.Size(w*.31f,h*.48f),style=androidx.compose.ui.graphics.drawscope.Stroke(w*.055f))
+                drawArc(Color(0xFF5B3DAB),195f,205f,false,point(.39f,.33f),androidx.compose.ui.geometry.Size(w*.23f,h*.35f),style=androidx.compose.ui.graphics.drawscope.Stroke(w*.045f))
+                drawCircle(Color(0xFFFFE6A1),w*.045f,point(.51f,.48f))
+                drawCircle(Color.White,w*.025f,point(.46f,.39f))
+                drawCircle(Color.White,w*.035f,point(.72f,.16f))
+                drawCircle(Color(0xFF72E9F0),w*.025f,point(.18f,.72f))
+                drawLine(Color(0xFFFFE6A1),point(.72f,.08f),point(.72f,.24f),w*.018f)
+                drawLine(Color(0xFFFFE6A1),point(.64f,.16f),point(.80f,.16f),w*.018f)
             }
             "worlds" -> {
                 val map = androidx.compose.ui.graphics.Path().apply {
