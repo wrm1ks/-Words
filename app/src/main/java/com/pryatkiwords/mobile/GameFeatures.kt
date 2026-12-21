@@ -408,6 +408,8 @@ fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (St
 fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     var multiplier by remember { mutableIntStateOf(1) }
     var spins by remember { mutableIntStateOf(0) }
+    var rewardDialog by remember { mutableStateOf<List<RewardDisplay>?>(null) }
+    var isSpinning by remember { mutableStateOf(false) }
     val rotation by androidx.compose.animation.core.animateFloatAsState(
         targetValue = spins * 720f, animationSpec = androidx.compose.animation.core.tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "roulette_spin"
     )
@@ -427,21 +429,33 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("ТВОЯ УДАЧА УЖЕ РЯДОМ", color = Color(0xFFC5B4FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Box(contentAlignment = Alignment.TopCenter) {
-                    Canvas(Modifier.size(236.dp)) {
-                        val pad = 9.dp.toPx()
-                        val diameter = size.minDimension - pad * 2
-                        val topLeft = Offset(pad, pad)
-                        val colors = listOf(Color(0xFF31C6C8), Color(0xFF8A65E8), Color(0xFFF3B94F), Color(0xFFE56D9A), Color(0xFF438DD8), Color(0xFF63C69A), Color(0xFFB27BEA), Color(0xFFE58C45))
-                        rotate(rotation, center) {
-                            drawCircle(Color(0xFFFFD77A), diameter / 2f + 6.dp.toPx(), center, style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
-                            colors.forEachIndexed { index, color ->
-                                drawArc(color, index * 45f, 45f, true, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter))
-                                drawArc(Color.White.copy(.24f), index * 45f, 45f, true, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                    Box(Modifier.size(236.dp)) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val pad = 9.dp.toPx()
+                            val diameter = size.minDimension - pad * 2
+                            val topLeft = Offset(pad, pad)
+                            val colors = listOf(Color(0xFF31C6C8), Color(0xFF8A65E8), Color(0xFFF3B94F), Color(0xFFE56D9A), Color(0xFF438DD8), Color(0xFF63C69A), Color(0xFFB27BEA), Color(0xFFE58C45))
+                            rotate(rotation, center) {
+                                drawCircle(Color(0xFFFFD77A), diameter / 2f + 6.dp.toPx(), center, style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
+                                colors.forEachIndexed { index, color ->
+                                    drawArc(color, index * 45f, 45f, true, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter))
+                                    drawArc(Color.White.copy(.24f), index * 45f, 45f, true, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                                }
+                                drawCircle(Color(0xFF17132F), diameter * .18f, center)
+                                drawCircle(Color(0xFFFFE6A1), diameter * .145f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
+                                drawCircle(Color(0xFFFFC44D), diameter * .105f, center)
+                                drawCircle(Color.White.copy(.8f), diameter * .025f, Offset(center.x - diameter * .04f, center.y - diameter * .04f))
                             }
-                            drawCircle(Color(0xFF17132F), diameter * .18f, center)
-                            drawCircle(Color(0xFFFFE6A1), diameter * .145f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
-                            drawCircle(Color(0xFFFFC44D), diameter * .105f, center)
-                            drawCircle(Color.White.copy(.8f), diameter * .025f, Offset(center.x - diameter * .04f, center.y - diameter * .04f))
+                        }
+                        Box(Modifier.fillMaxSize().graphicsLayer(rotationZ = rotation)) {
+                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.TopCenter).offset(y = 23.dp))
+                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.CenterEnd).offset(x = (-7).dp, y = (-58).dp))
+                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.BottomEnd).offset(x = (-12).dp, y = (-28).dp))
+                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp))
+                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.BottomStart).offset(x = 12.dp, y = (-28).dp))
+                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.CenterStart).offset(x = 7.dp, y = (-58).dp))
+                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.TopStart).offset(x = 14.dp, y = 31.dp))
+                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.TopEnd).offset(x = (-14).dp, y = 31.dp))
                         }
                     }
                     Canvas(Modifier.size(width = 34.dp, height = 38.dp)) {
@@ -484,16 +498,33 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
                 }
             }
             Button(onClick = {
-                val (next, message) = GameFeatures.spin(game, multiplier)
-                onUpdate(next)
-                spins += multiplier
-                notify(message)
-            }, enabled = game.coins >= multiplier * 10, modifier = Modifier.fillMaxWidth(),
+                val outcome = GameFeatures.spinDetailed(game, multiplier)
+                if (outcome.hints + outcome.reveals > 0) {
+                    onUpdate(outcome.state)
+                    spins += multiplier
+                    isSpinning = true
+                    rewardDialog = buildList {
+                        if (outcome.hints > 0) add(RewardDisplay("+\${outcome.hints}", "подсказки", "hint"))
+                        if (outcome.reveals > 0) add(RewardDisplay("+\${outcome.reveals}", "полные открытия слов", "reveal"))
+                    }
+                } else notify(outcome.message)
+            }, enabled = game.coins >= multiplier * 10 && !isSpinning, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8756D8))) {
                 Text("КРУТИТЬ ×$multiplier  •  ${multiplier * 10} МОНЕТ", fontWeight = FontWeight.Black)
             }
         }
     }
+    rewardDialog?.let { rewards ->
+        RewardPopup("РУЛЕТКА", "Выпало за ${multiplier} прокруток", rewards) {
+            rewardDialog = null
+            isSpinning = false
+        }
+    }
+}
+
+@Composable
+private fun WheelPrizeLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, color = Color.White, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center, letterSpacing = .25.sp)
 }
 
 @Composable
