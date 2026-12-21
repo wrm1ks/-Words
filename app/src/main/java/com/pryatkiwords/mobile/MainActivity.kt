@@ -976,7 +976,6 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         item { ActionRow("📥", "Импорт сохранения", "Перенести сохранение браузерной версии", onImport) }
         item { Text("Импорт не удаляет исходное сохранение в браузере.", color = TextMuted, fontSize = 10.sp) }
     }
-}
 
     if (showAdminLogin) {
         Dialog(onDismissRequest = { showAdminLogin = false; adminPassword = "" }) {
