@@ -137,6 +137,8 @@ private fun WordsApp(catalog: GameCatalog) {
                     when (target) {
                         Screen.HOME -> HomeScreen(
                             catalog, game,
+                            onUpdate = ::update,
+                            notify = { toast = it },
                             onPlay = {
                                 if (game.isGoldenLevel || game.isSecretLevel || game.savedMainJson.isNotBlank()) {
                                     update(GameEngineAdvanced.cancelSpecialAndReturn(game))
@@ -198,7 +200,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onRoulette: () -> Unit, onWorlds: () -> Unit, onWordBook: () -> Unit, onDailyCalendar: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onRoulette: () -> Unit, onWorlds: () -> Unit, onWordBook: () -> Unit, onDailyCalendar: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     val selectedPetId = game.selectedPet.takeIf { it in game.ownedPets }
     val selectedPetLevel = selectedPetId?.let { GameEngine.petLevel(game, it) } ?: 0
@@ -267,6 +269,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                 }
             }
         }
+        item { NewYearEventPanel(game, onUpdate, notify) }
         item {
             Eyebrow("ТВОИ ВОЗМОЖНОСТИ")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
