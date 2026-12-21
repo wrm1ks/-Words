@@ -310,6 +310,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                 CompactFeatureTile("🎁", "Календарь наград", "30 дней подарков", Modifier.weight(1f), onDailyCalendar)
             }
         }
+        // Winter shop intentionally remains the only full-width shortcut.
         item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
 
     }
