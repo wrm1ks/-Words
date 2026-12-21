@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
 private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, NEW_YEAR_EVENT, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
@@ -725,10 +726,12 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
         golden -> "Блестящая победа! Ежедневное испытание завершено."
         else -> "Отличная работа! Все слова найдены."
     }
-    Dialog(onDismissRequest = { }) {
+    Dialog(onDismissRequest = { }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 24.dp)
                 .shadow(30.dp, RoundedCornerShape(30.dp))
                 .clip(RoundedCornerShape(30.dp))
                 .background(
@@ -803,7 +806,8 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     Text("➜", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
                 }
             }
-            if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
+        }
+        if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
         }
     }
 }
