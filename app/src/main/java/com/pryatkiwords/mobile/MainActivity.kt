@@ -146,6 +146,7 @@ private fun WordsApp(catalog: GameCatalog) {
                             onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onChests = { screen = Screen.CHESTS },
                             onFeatures = { screen = Screen.FEATURES },
+                            onRoulette = { screen = Screen.ROULETTE },
                             onWorlds = { screen = Screen.WORLDS },
                             onGolden = {
                                 val result = GameEngineAdvanced.startGoldenLevel(catalog, game, java.time.LocalDate.now().toString())
@@ -165,11 +166,11 @@ private fun WordsApp(catalog: GameCatalog) {
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
                         Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.WINTER_SHOP -> WinterShopScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
-                        Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { screen = Screen.ROULETTE }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME }, ::update)
+                        Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME }, ::update)
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
-                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.ROULETTE }, { screen = Screen.HOME })
-                        Screen.ROULETTE -> RouletteScreen(game, ::update, { toast = it }, { screen = Screen.FEATURES })
+                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.ROULETTE -> RouletteScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.WORLDS -> AdventureMapScreen(game, catalog, ::update, { toast = it }, { screen = Screen.HOME })
                     }
                 }
@@ -186,7 +187,7 @@ private fun WordsApp(catalog: GameCatalog) {
 }
 
 @Composable
-private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
+private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onWinterShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onRoulette: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
     val selectedPetId = game.selectedPet.takeIf { it in game.ownedPets }
     val selectedPetLevel = selectedPetId?.let { GameEngine.petLevel(game, it) } ?: 0
@@ -282,7 +283,8 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         }
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
-        item { FeatureTile("🎯", "Задания и события", "Рулетка · титулы", Modifier.fillMaxWidth(), onFeatures) }
+        item { FeatureTile("🎯", "Задания и события", "Ежедневные и недельные награды", Modifier.fillMaxWidth(), onFeatures) }
+        item { FeatureTile("✧", "Рулетка", "Крути и выигрывай подсказки", Modifier.fillMaxWidth(), onRoulette) }
         item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
 
     }
@@ -473,7 +475,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                     shuffled = shuffled.shuffled()
                     selected = emptyList()
                 }
-                GameActionButton("💡", "ПОДСКАЗКА · ${game.hints}", Modifier.weight(1.25f), listOf(Color(0xFF98702C), Color(0xFF65401E)), enabled = !game.levelCompleted) {
+                HintActionButton("ПОДСКАЗКА · ${game.hints}", Modifier.weight(1.25f), enabled = !game.levelCompleted) {
                     val result = GameEngineAdvanced.revealLetter(game, crossword)
                     if (result.kind == "letter_hint") onUpdate(result.state)
                     notify(result.message)
@@ -518,6 +520,20 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun HintActionButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(modifier.height(52.dp).shadow(if (enabled) 9.dp else 0.dp, shape).clip(shape)
+        .background(Brush.linearGradient(listOf(Color(0xFFFFD978), Color(0xFFEE9B35), Color(0xFF9B552A))))
+        .border(1.dp, Color.White.copy(if (enabled) .24f else .08f), shape)
+        .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        HintIcon(Modifier.size(25.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(label, color = Color.White.copy(if (enabled) 1f else .55f), fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = .3.sp, maxLines = 1)
     }
 }
 
@@ -833,7 +849,7 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
 }
 
 @Composable
-private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onRoulette: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit, onUpdate: (GameState) -> Unit) {
+private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit, onUpdate: (GameState) -> Unit) {
     var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
     val selectedThemes = GameFeatures.selectedEventItems(game)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -863,7 +879,6 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
             }
         }
         item { ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements) }
-        item { ActionRow("🎰", "Рулетка", "Отдельное окно прокруток", onRoulette) }
         item { Eyebrow("ТИТУЛЫ") }
         item {
             GlassCard {
@@ -1016,7 +1031,7 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
         NavButton("⌂", "Главная", current == Screen.HOME) { onSelect(Screen.HOME) }
         NavButton("✦", "Магазин", current == Screen.SHOP) { onSelect(Screen.SHOP) }
         NavButton("♙", "Профиль", current == Screen.PROFILE || current == Screen.ACHIEVEMENTS) { onSelect(Screen.PROFILE) }
-        NavButton("☼", "События", current == Screen.FEATURES || current == Screen.ROULETTE) { onSelect(Screen.FEATURES) }
+        NavButton("☼", "События", current == Screen.FEATURES) { onSelect(Screen.FEATURES) }
     }
 }
 @Composable private fun NavButton(icon: String, label: String, active: Boolean, click: () -> Unit) {
