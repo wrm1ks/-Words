@@ -35,6 +35,19 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Validate embedded game JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>([\s\S]*?)</script>", html, re.I)
+          if not scripts:
+              raise SystemExit("No embedded game script found")
+          Path("/tmp/pryatki-game.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/pryatki-game.js
+
       - name: Verify APK contents and report size
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
