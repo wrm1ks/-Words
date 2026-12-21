@@ -179,7 +179,10 @@ private fun WordsApp(catalog: GameCatalog) {
             if (toast.isNotBlank()) {
                 LaunchedEffect(toast) { kotlinx.coroutines.delay(1900); toast = "" }
                 Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp).clip(CircleShape).background(CardB).border(1.dp, Purple.copy(alpha = .5f), CircleShape).padding(horizontal = 18.dp, vertical = 11.dp)) {
-                    Text(toast, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        if (toast.contains("подсказ", ignoreCase = true)) HintIcon(Modifier.size(20.dp).padding(end = 3.dp))
+                        Text(toast, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -284,7 +287,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
         item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
         item { FeatureTile("🎯", "Задания и события", "Ежедневные и недельные награды", Modifier.fillMaxWidth(), onFeatures) }
-        item { FeatureTile("✧", "Рулетка", "Крути и выигрывай подсказки", Modifier.fillMaxWidth(), onRoulette) }
+        item { FeatureTile("✧", "Рулетка", "Колесо наград и призов", Modifier.fillMaxWidth(), onRoulette) }
         item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
 
     }
@@ -994,7 +997,13 @@ private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSt
                         ChestArtwork(chest.kind, Modifier.size(width = 104.dp, height = 88.dp))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(if (secret) "Секретный сундук" else if (gold) "Золотой сундук" else "Сундук уровня", color = if (gold || secret) Gold else Color.White, fontWeight = FontWeight.Bold)
-                            Text(if (secret) "Редкие предметы и крупная награда" else if (gold) "100–200 монет и 1–2 подсказки" else "35–80 монет и шанс получить подсказку", color = TextMuted, fontSize = 10.sp)
+                            if (secret) Text("Редкие предметы и крупная награда", color = TextMuted, fontSize = 10.sp)
+                            else Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (gold) Text("100–200 монет и", color = TextMuted, fontSize = 10.sp)
+                                else Text("35–80 монет • шанс на", color = TextMuted, fontSize = 10.sp)
+                                HintIcon(Modifier.size(17.dp).padding(horizontal = 2.dp))
+                                Text(if (gold) "1–2" else "1", color = TextMuted, fontSize = 10.sp)
+                            }
                         }
                         Button(onClick = { val result = GameEngine.openChest(catalog, game, chest.id); onUpdate(result.state); notify(result.message) }) { Text("Открыть") }
                     } }
