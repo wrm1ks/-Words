@@ -363,6 +363,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
         selected = emptyList()
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = Lilac, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
@@ -514,6 +515,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
         if (game.foundBonus.isNotEmpty()) {
             Text("БОНУСЫ: ${game.foundBonus.joinToString(" • ")}", color = Gold, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+        if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
     }
 
     if (game.levelCompleted) {
@@ -809,7 +812,6 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                 }
             }
         }
-        if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
         }
     }
 }
