@@ -954,9 +954,9 @@ private fun AchievementsScreen(catalog: GameCatalog, game: GameState, onBack: ()
 private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     Row(Modifier.fillMaxWidth().background(Color(0xF5111027)).border(1.dp, Color.White.copy(.05f)).padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         NavButton("⌂", "Главная", current == Screen.HOME) { onSelect(Screen.HOME) }
-        NavButton("🐾", "Коллекция", current == Screen.COLLECTION) { onSelect(Screen.COLLECTION) }
         NavButton("✦", "Магазин", current == Screen.SHOP) { onSelect(Screen.SHOP) }
         NavButton("♙", "Профиль", current == Screen.PROFILE || current == Screen.ACHIEVEMENTS) { onSelect(Screen.PROFILE) }
+        NavButton("☼", "События", current == Screen.FEATURES || current == Screen.ROULETTE) { onSelect(Screen.FEATURES) }
     }
 }
 @Composable private fun NavButton(icon: String, label: String, active: Boolean, click: () -> Unit) {
