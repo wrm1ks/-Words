@@ -349,7 +349,7 @@ fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
                 color=Color(0xFFAAA6C9),fontSize=11.sp
             )
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-                Text(if(GameFeatures.snowOwned(game)) "КУПЛЕНО" else "500 🪙",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)
+                if (GameFeatures.snowOwned(game)) Text("КУПЛЕНО", color = Color(0xFFFFD477), fontWeight = FontWeight.Black) else Row(verticalAlignment = Alignment.CenterVertically) { CoinIcon(Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("500", color = Color(0xFFFFD477), fontWeight = FontWeight.Black) }
                 if(GameFeatures.snowOwned(game)) {
                     Switch(checked=GameFeatures.snowEnabled(game),onCheckedChange={onUpdate(GameFeatures.toggleSnow(game))})
                 } else {
