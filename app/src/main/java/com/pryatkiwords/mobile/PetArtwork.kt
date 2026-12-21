@@ -212,7 +212,7 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                     }, Color(0xFFFFD29B))
                     drawCircle(Color(0xFFFFE5B9), 1.7f, Offset(27f,58f))
                     drawCircle(Color(0xFFFFE5B9), 1.4f, Offset(44f,73f))
-                }
+                } else {
                     drawOval(body,Offset(22f,47f),Size(50f,30f)); drawCircle(light,13f,Offset(69f,42f))
                     drawPath(Path().apply{moveTo(61f,34f);lineTo(59f,17f);lineTo(71f,32f);close()},body)
                     drawPath(Path().apply{moveTo(70f,33f);lineTo(81f,20f);lineTo(78f,40f);close()},body)
@@ -229,7 +229,9 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                         drawPath(Path().apply{moveTo(42f,43f);quadraticTo(26f,14f,48f,22f);lineTo(55f,47f);close()},glow)
                         drawPath(Path().apply{moveTo(65f,34f);lineTo(73f,19f);lineTo(80f,39f);close()},light)
                     }
+                    }
                 }
+            }
             else -> {
                 drawOval(body,Offset(23f,28f),Size(54f,56f));drawOval(light,Offset(32f,54f),Size(36f,26f))
                 drawOval(body,Offset(16f,49f),Size(16f,25f));drawOval(body,Offset(68f,49f),Size(16f,25f))
