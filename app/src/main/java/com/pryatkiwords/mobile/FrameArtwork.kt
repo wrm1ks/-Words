@@ -105,7 +105,7 @@ fun FrameArtwork(
                 drawPath(wave, Color.White.copy(alpha=.26f), style=Stroke(w*.009f))
             }
             repeat(10) { i ->
-                val x = ((i*29f/countForAurora()) + phase*if(i%2==0) 18f else -12f + 100f) % 100f
+                val x = ((i*29f/10f) + phase * (if (i % 2 == 0) 18f else -12f) + 100f) % 100f
                 val y = ((i*43f/10f) + phase*(if(i%2==0) -22f else 16f) + 100f) % 100f
                 val r = w*(.012f+(i%3)*.004f)
                 val sparkle = if(i%3==0) Color(0xFFFFE6A1) else Color(0xFFD8FFFF)
@@ -162,7 +162,6 @@ fun FrameArtwork(
     }
 }
 
-private fun countForAurora() = 10
 
 private fun frameColor(id: String): Color = when (id) {
     "aurora" -> Color(0xFF8CE8E2)
