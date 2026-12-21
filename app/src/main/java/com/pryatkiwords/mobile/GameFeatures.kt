@@ -22,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +33,39 @@ import java.time.LocalDate
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.random.Random
+
+data class RewardDisplay(val amount: String, val label: String, val type: String)
+data class RouletteOutcome(val state: GameState, val spins: Int, val hints: Int, val reveals: Int, val coinsSpent: Int, val message: String)
+
+@Composable
+fun RewardPopup(title: String, subtitle: String, rewards: List<RewardDisplay>, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF29245A), Color(0xFF17162F), Color(0xFF102638)))).border(1.dp, Color(0xFF8F7BFF).copy(.7f), RoundedCornerShape(28.dp)).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Text("НАГРАДА ПОЛУЧЕНА", color = Color(0xFF78E6E7), fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(subtitle, color = Color(0xFFAAA6C9), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            rewards.forEach { reward ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.07f)).border(1.dp, Color.White.copy(.07f), RoundedCornerShape(15.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    when (reward.type) {
+                        "coin" -> CoinIcon(Modifier.size(34.dp))
+                        "hint" -> HintIcon(Modifier.size(34.dp))
+                        "frame" -> Text("◇", color = Color(0xFFC9B9FF), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        "pet" -> Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        "reveal" -> Text("✧", color = Color(0xFF8DDCF6), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        else -> Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp)
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(reward.amount, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        Text(reward.label, color = Color(0xFFAAA6C9), fontSize = 10.sp)
+                    }
+                }
+            }
+            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF805BE0)), shape = RoundedCornerShape(15.dp)) {
+                Text("ЗАКРЫТЬ", fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            }
+        }
+    }
+}
 
 data class FeatureTask(val id: String, val title: String, val target: Int, val progress: Int, val reward: Int, val claimed: Boolean, val weekly: Boolean)
 
