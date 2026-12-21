@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, WORLDS }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS }
 
 private val Void = Color(0xFF080714)
 private val Deep = Color(0xFF111027)
@@ -139,7 +139,7 @@ private fun WordsApp(catalog: GameCatalog) {
                                 }
                                 screen = Screen.PLAY
                             },
-                            onCollection = { screen = Screen.COLLECTION },
+                            onCollection = { screen = Screen.PROFILE },
                             onShop = { screen = Screen.SHOP },
                             onWinterShop = { screen = Screen.WINTER_SHOP },
                             onProfile = { screen = Screen.PROFILE },
@@ -165,10 +165,11 @@ private fun WordsApp(catalog: GameCatalog) {
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
                         Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.WINTER_SHOP -> WinterShopScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
-                        Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME })
+                        Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { screen = Screen.ROULETTE }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME }, ::update)
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
-                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.FEATURES -> FeatureHubScreen(game, ::update, { toast = it }, { screen = Screen.ROULETTE }, { screen = Screen.HOME })
+                        Screen.ROULETTE -> RouletteScreen(game, ::update, { toast = it }, { screen = Screen.FEATURES })
                         Screen.WORLDS -> AdventureMapScreen(game, catalog, ::update, { toast = it }, { screen = Screen.HOME })
                     }
                 }
@@ -778,35 +779,89 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
 }
 
 @Composable
-private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack)
-        GlassCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(82.dp), contentAlignment = Alignment.Center) {
-                    if (game.selectedPet in game.ownedPets) Box(Modifier.size(70.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet, size = 58.dp) }
-                    if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 82.dp, circular = true)
-                    else Box(Modifier.fillMaxSize().border(2.dp, Lilac, CircleShape))
-                }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(game.playerName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text("${rankName(game.playerLevel)} • уровень ${game.playerLevel}", color = Aqua, fontSize = 11.sp)
-                    Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
+private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onRoulette: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit, onUpdate: (GameState) -> Unit) {
+    var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
+    val selectedThemes = GameFeatures.selectedEventItems(game)
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack) }
+        item {
+            GlassCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                        if (game.selectedPet in game.ownedPets) Box(Modifier.size(72.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet, size = 60.dp) }
+                        else Box(Modifier.size(68.dp).clip(CircleShape).background(CardB), contentAlignment = Alignment.Center) { Text("?", color = Lilac, fontSize = 30.sp, fontWeight = FontWeight.Black) }
+                        if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
+                        else Box(Modifier.fillMaxSize().border(2.dp, Lilac, CircleShape))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        DepthText(game.playerName, fontSize = 21.sp)
+                        Text("${rankName(game.playerLevel)} • уровень ${game.playerLevel}", color = Aqua, fontSize = 11.sp)
+                        Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
+                    }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProfileStat("Aa", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
-            ProfileStat("✦", "${game.totalBonus}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
-            ProfileStat("◈", "${game.totalCoinsEarned}", "МОНЕТЫ", Modifier.weight(1f))
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfileStat("Aa", game.totalWords.toString(), "СЛОВ", Modifier.weight(1f).fillMaxWidth())
+                ProfileStat("✦", game.totalBonus.toString(), "БОНУСНЫЕ СЛОВА", Modifier.weight(1f).fillMaxWidth())
+                ProfileStat("◈", game.totalCoinsEarned.toString(), "МОНЕТЫ", Modifier.weight(1f).fillMaxWidth())
+            }
         }
-        ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements)
-        ActionRow("📤", "Экспорт сохранения", "Сохранить прогресс в JSON", onExport)
-        ActionRow("📥", "Импорт сохранения", "Перенести сохранение браузерной версии", onImport)
-        Text("Импорт не удаляет исходное сохранение в браузере.", color = TextMuted, fontSize = 10.sp)
+        item { ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements) }
+        item { ActionRow("🎰", "Рулетка", "Отдельное окно прокруток", onRoulette) }
+        item { Eyebrow("ТИТУЛЫ") }
+        item {
+            GlassCard {
+                Text("Выбери отображаемое звание", color = TextMuted, fontSize = 11.sp)
+                GameFeatures.titles(game).forEach { (id, name) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) }.padding(vertical = 7.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        RadioButton(selected = selectedTitle == id, onClick = { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) })
+                    }
+                }
+            }
+        }
+        item { Eyebrow("АВАТАРЫ И ПИТОМЦЫ • ${game.ownedPets.size} / ${catalog.pets.size}") }
+        items(catalog.pets, key = { "profile_pet_${it.id}" }) { pet ->
+            CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}\nУровень ${GameEngine.petLevel(game, pet.id)} / 10" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet, petId = pet.id) {
+                if (pet.id in game.ownedPets) onUpdate(game.copy(selectedPet = if (game.selectedPet == pet.id) "" else pet.id))
+            }
+        }
+        item { Eyebrow("РАМКИ • ${game.ownedFrames.size} / ${catalog.frames.size}") }
+        items(catalog.frames, key = { "profile_frame_${it.id}" }) { frame ->
+            CollectionItem(frame.emoji, frame.name, "Круглая рамка профиля", frame.id in game.ownedFrames, frame.id == game.selectedFrame, frameId = frame.id) {
+                if (frame.id in game.ownedFrames) onUpdate(game.copy(selectedFrame = if (game.selectedFrame == frame.id) "" else frame.id))
+            }
+        }
+        item { Eyebrow("ОФОРМЛЕНИЕ ПРОФИЛЯ И ИГРЫ") }
+        item {
+            GlassCard {
+                val snowOwned = GameFeatures.snowOwned(game)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Зимний снегопад", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(if (snowOwned) "Сезонный эффект куплен" else "Эффект ещё не приобретён", color = TextMuted, fontSize = 10.sp)
+                    }
+                    if (snowOwned) Switch(checked = GameFeatures.snowEnabled(game), onCheckedChange = { onUpdate(GameFeatures.toggleSnow(game)) })
+                    else Text("В зимнем магазине", color = TextMuted, fontSize = 9.sp)
+                }
+                val legacyNames = mapOf("party_skin" to "Праздничная тема меню", "cake_skin" to "Тема игрового поля", "sparkle_skin" to "Эффект конфетти")
+                val ownedLegacy = GameFeatures.legacyEventItems(game).filter { it in legacyNames.keys }
+                ownedLegacy.forEach { id ->
+                    Row(Modifier.fillMaxWidth().clickable { onUpdate(GameFeatures.toggleEventItem(game, id)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(legacyNames[id] ?: id, color = Color.White, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                        Switch(checked = id in selectedThemes, onCheckedChange = { onUpdate(GameFeatures.toggleEventItem(game, id)) })
+                    }
+                }
+                if (ownedLegacy.isEmpty()) Text("Праздничные оформления появятся здесь, если они есть в сохранении.", color = TextMuted, fontSize = 10.sp)
+            }
+        }
+        item { ActionRow("📤", "Экспорт сохранения", "Сохранить прогресс в JSON", onExport) }
+        item { ActionRow("📥", "Импорт сохранения", "Перенести сохранение браузерной версии", onImport) }
+        item { Text("Импорт не удаляет исходное сохранение в браузере.", color = TextMuted, fontSize = 10.sp) }
     }
 }
-
 @Composable
 private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp)) {
