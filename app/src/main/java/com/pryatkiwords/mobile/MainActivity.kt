@@ -984,6 +984,7 @@ private fun ChestArtwork(kind: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
+    var rewardDialog by remember { mutableStateOf<Pair<String, List<RewardDisplay>>?>(null) }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         PageHeader("СУНДУКИ", "Награды за пройденные уровни", onBack)
         CoinPill(game.coins)
@@ -1005,11 +1006,32 @@ private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSt
                                 Text(if (gold) "1–2" else "1", color = TextMuted, fontSize = 10.sp)
                             }
                         }
-                        Button(onClick = { val result = GameEngine.openChest(catalog, game, chest.id); onUpdate(result.state); notify(result.message) }) { Text("Открыть") }
+                        Button(onClick = {
+                            val result = GameEngine.openChest(catalog, game, chest.id)
+                            val rewards = buildList {
+                                val coins = (result.state.coins - game.coins).coerceAtLeast(0)
+                                val hints = (result.state.hints - game.hints).coerceAtLeast(0)
+                                if (coins > 0) add(RewardDisplay("+$coins", "монет", "coin"))
+                                if (hints > 0) add(RewardDisplay("+$hints", "подсказки", "hint"))
+                                (result.state.ownedFrames - game.ownedFrames).forEach { id ->
+                                    val name = catalog.frames.firstOrNull { it.id == id }?.name ?: "Новая рамка"
+                                    add(RewardDisplay("Открыто", name, "frame"))
+                                }
+                                (result.state.ownedPets - game.ownedPets).forEach { id ->
+                                    val name = catalog.pets.firstOrNull { it.id == id }?.name ?: "Новый питомец"
+                                    add(RewardDisplay("Открыто", name, "pet"))
+                                }
+                            }
+                            onUpdate(result.state)
+                            rewardDialog = (if (chest.kind == "secret") "СЕКРЕТНЫЙ СУНДУК" else if (chest.kind == "gold") "ЗОЛОТОЙ СУНДУК" else "СУНДУК ОТКРЫТ") to rewards
+                        }) { Text("Открыть") }
                     } }
                 }
             }
         }
+    }
+    rewardDialog?.let { (title, rewards) ->
+        RewardPopup(title, "Твои награды уже добавлены в сохранение", rewards) { rewardDialog = null }
     }
 }
 @Composable
