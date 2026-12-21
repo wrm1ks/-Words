@@ -726,6 +726,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
         golden -> "Блестящая победа! Ежедневное испытание завершено."
         else -> "Отличная работа! Все слова найдены."
     }
+    // Full-window dialog lets the snow layer cover the complete game viewport.
     Dialog(onDismissRequest = { }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
