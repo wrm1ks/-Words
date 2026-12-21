@@ -377,8 +377,15 @@ fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (St
 fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     var multiplier by remember { mutableIntStateOf(1) }
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        PageHeader("РУЛЕТКА", "Испытай удачу и получи подсказки", onBack)
-        CoinPill(game.coins)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", color = Color(0xFFC9B9FF), fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("РУЛЕТКА", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("Испытай удачу и получи подсказки", color = Color(0xFFAAA6C9), fontSize = 11.sp)
+            }
+        }
+        Text("Монеты: ${game.coins}", color = Color(0xFFFFD477), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF24204A)).padding(horizontal = 16.dp, vertical = 10.dp))
         FeaturePanel("ПРОКРУТКИ", "Всего вращений: ${GameFeatures.rouletteCount(game)}") {
             Text("Одна прокрутка стоит 10 монет. Награда — подсказки или полные открытия слов.", color = Color(0xFFAAA6C9), fontSize = 11.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
