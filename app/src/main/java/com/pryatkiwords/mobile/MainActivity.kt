@@ -203,7 +203,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                     Text("W O R D S   •   M O B I L E", color = Aqua, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("🪙  ${game.coins}", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) { CoinIcon(Modifier.size(23.dp)); Spacer(Modifier.width(6.dp)); Text("${game.coins}", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
                     Text("МОНЕТЫ", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
             }
@@ -807,14 +807,14 @@ private fun CollectionScreen(catalog: GameCatalog, game: GameState, onUpdate: (G
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             item {
                 Eyebrow("ПИТОМЦЫ • ${game.ownedPets.size} / ${catalog.pets.size}")
-                Text(if (game.petsCollectionRewardClaimed) "✓ Награда за всех питомцев получена" else "Полная коллекция: +1500 🪙", color = Gold, fontSize = 10.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) { Text(if (game.petsCollectionRewardClaimed) "✓ Награда за всех питомцев получена" else "Полная коллекция: +1500", color = Gold, fontSize = 10.sp); if (!game.petsCollectionRewardClaimed) { Spacer(Modifier.width(4.dp)); CoinIcon(Modifier.size(14.dp)) } }
             }
             items(catalog.pets) { pet ->
                 CollectionItem(pet.emoji, pet.name, if (pet.id in game.ownedPets) "${pet.desc}\nУровень ${GameEngine.petLevel(game, pet.id)} / 10 • ${GameEngine.petXpProgress(game, pet.id)} / 100 XP" else pet.desc, pet.id in game.ownedPets, pet.id == game.selectedPet, petId = pet.id) {
                     if (pet.id in game.ownedPets) onUpdate(game.copy(selectedPet = if (game.selectedPet == pet.id) "" else pet.id))
                 }
             }
-            item { Spacer(Modifier.height(8.dp)); Eyebrow("РАМКИ • ${game.ownedFrames.size} / ${catalog.frames.size}"); Text(if (game.framesCollectionRewardClaimed) "✓ Награда за все рамки получена" else "Полная коллекция: +1000 🪙", color = Gold, fontSize = 10.sp) }
+            item { Spacer(Modifier.height(8.dp)); Eyebrow("РАМКИ • ${game.ownedFrames.size} / ${catalog.frames.size}"); Row(verticalAlignment = Alignment.CenterVertically) { Text(if (game.framesCollectionRewardClaimed) "✓ Награда за все рамки получена" else "Полная коллекция: +1000", color = Gold, fontSize = 10.sp); if (!game.framesCollectionRewardClaimed) { Spacer(Modifier.width(4.dp)); CoinIcon(Modifier.size(14.dp)) } } }
             items(catalog.frames) { frame ->
                 CollectionItem(frame.emoji, frame.name, "Косметическое оформление профиля", frame.id in game.ownedFrames, frame.id == game.selectedFrame, frameId = frame.id) {
                     if (frame.id in game.ownedFrames) onUpdate(game.copy(selectedFrame = if (game.selectedFrame == frame.id) "" else frame.id))
@@ -1068,7 +1068,36 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     }
 }
 @Composable private fun Eyebrow(text: String) { Text(text, color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp) }
-@Composable private fun CoinPill(coins: Int) { Box(Modifier.clip(CircleShape).background(Color(0x332B2547)).border(1.dp, Gold.copy(.35f), CircleShape).padding(horizontal = 13.dp, vertical = 8.dp)) { Text("🪙 $coins", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) } }
+@Composable
+fun CoinIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val r = size.minDimension * .43f
+        drawCircle(Color(0xFF8A4D12), r * 1.08f, Offset(c.x, c.y + r * .08f))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3A6), Color(0xFFFFC83D), Color(0xFFD98216)), center = Offset(c.x - r * .2f, c.y - r * .24f), radius = r * 1.45f), r)
+        drawCircle(Color(0xFFFFE99A), r * .82f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension * .055f))
+        drawCircle(Color(0xFFB76A12).copy(.55f), r * .68f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension * .035f))
+        val star = androidx.compose.ui.graphics.Path()
+        for (i in 0 until 10) {
+            val angle = -Math.PI / 2 + i * Math.PI / 5
+            val radius = if (i % 2 == 0) r * .53f else r * .24f
+            val x = c.x + kotlin.math.cos(angle).toFloat() * radius
+            val y = c.y + kotlin.math.sin(angle).toFloat() * radius
+            if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+        }
+        star.close()
+        drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF4B0), Color(0xFFFFA91E))))
+        drawCircle(Color.White.copy(.65f), size.minDimension * .055f, Offset(c.x - r * .34f, c.y - r * .43f))
+    }
+}
+
+@Composable private fun CoinPill(coins: Int) {
+    Row(Modifier.clip(CircleShape).background(Color(0x332B2547)).border(1.dp, Gold.copy(.35f), CircleShape).padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        CoinIcon(Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("$coins", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
 @Composable private fun MiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.055f)).padding(vertical = 10.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$icon  $value", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
@@ -1098,7 +1127,7 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
         Column(Modifier.weight(1f).padding(start = 11.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(desc, color = TextMuted, fontSize = 9.sp, maxLines = 2) }
         if (owned) Text("КУПЛЕНО", color = Aqua, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         else Button(onClick = buy, enabled = affordable, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple, disabledContainerColor = Color(0xFF39354E))) {
-            Text("🪙 $price", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) { CoinIcon(Modifier.size(15.dp)); Spacer(Modifier.width(4.dp)); Text("$price", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
