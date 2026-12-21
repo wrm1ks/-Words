@@ -35,6 +35,16 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Verify APK contents and report size
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -q "assets/index.html"
+          unzip -l "$APK" | grep -q "classes.dex"
+          echo "APK bytes: $(stat -c%s "$APK")"
+          echo "APK SHA256: $(sha256sum "$APK" | cut -d\" \" -f1)"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
