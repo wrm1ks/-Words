@@ -270,34 +270,46 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item {
             Eyebrow("ТВОИ ВОЗМОЖНОСТИ")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureTile("🐾", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
-                FeatureTile("✨", "Магазин", "Редкие предметы", Modifier.weight(1f), onShop)
+                CompactFeatureTile("🐾", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
+                CompactFeatureTile("✨", "Магазин", "Редкие предметы", Modifier.weight(1f), onShop)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureTile("🏆", "Достижения", "${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
-                FeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
+                CompactFeatureTile("🏆", "Достижения", "${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
+                CompactFeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
             }
         }
         item {
+            val goldenPlayedToday = game.goldenLevelDate == java.time.LocalDate.now().toString()
+            val secretMilestone = GameEngineAdvanced.availableSecretMilestone(game)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val goldenPlayedToday = game.goldenLevelDate == java.time.LocalDate.now().toString()
-                val secretMilestone = GameEngineAdvanced.availableSecretMilestone(game)
-                FeatureTile("🏆", "Золотой уровень", if (goldenPlayedToday) "Уже пройден сегодня" else "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
-                FeatureTile("🌀", "Секретный портал", when {
-                    game.savedMainJson.isNotBlank() -> "Продолжи текущее испытание"
+                CompactFeatureTile("🏆", "Золотой уровень", if (goldenPlayedToday) "Уже пройден сегодня" else "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
+                CompactFeatureTile("🌀", "Секретный портал", when {
+                    game.savedMainJson.isNotBlank() -> "Продолжи испытание"
                     secretMilestone > 0 -> "Открыт этап $secretMilestone"
-                    else -> "Каждые 5 обычных уровней"
+                    else -> "Каждые 5 уровней"
                 }, Modifier.weight(1f), onSecret)
             }
         }
-        item { FeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает открытия", Modifier.fillMaxWidth(), onChests) }
-        item { FeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней отмечено · задания миров", Modifier.fillMaxWidth(), onWorlds) }
-        item { FeatureTile("🎯", "Задания и события", "Ежедневные и недельные награды", Modifier.fillMaxWidth(), onFeatures) }
-        item { FeatureTile("✧", "Рулетка", "Колесо наград и призов", Modifier.fillMaxWidth(), onRoulette) }
-        item { FeatureTile("📖", "Книга слов", "${game.bookFoundWords.size} найдено · весь словарь уровней", Modifier.fillMaxWidth(), onWordBook) }
-        item { FeatureTile("🎁", "Календарь наград", "30 дней ежедневных подарков", Modifier.fillMaxWidth(), onDailyCalendar) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactFeatureTile("🎁", "Сундуки", "${game.pendingChests.size} ожидает", Modifier.weight(1f), onChests)
+                CompactFeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней", Modifier.weight(1f), onWorlds)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactFeatureTile("🎯", "События и задания", "Ежедневные и недельные", Modifier.weight(1f), onFeatures)
+                CompactFeatureTile("✧", "Рулетка", "Колесо наград", Modifier.weight(1f), onRoulette)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactFeatureTile("📖", "Книга слов", "${game.bookFoundWords.size} найдено", Modifier.weight(1f), onWordBook)
+                CompactFeatureTile("🎁", "Календарь наград", "30 дней подарков", Modifier.weight(1f), onDailyCalendar)
+            }
+        }
         item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
 
     }
@@ -1141,6 +1153,15 @@ fun CoinIcon(modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.055f)).padding(vertical = 10.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$icon  $value", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         Text(label, color = TextMuted, fontSize = 8.sp, letterSpacing = .8.sp)
+    }
+}
+@Composable private fun CompactFeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
+    Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.2f), RoundedCornerShape(22.dp)).clickable(onClick = click).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(icon, fontSize = 27.sp)
+        Spacer(Modifier.height(7.dp))
+        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        Text(sub, color = TextMuted, fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 @Composable private fun FeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
