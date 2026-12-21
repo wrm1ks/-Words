@@ -211,6 +211,9 @@ object GameEngineAdvanced {
         val reward = 9 + streakBonus(state) + petLevelBonus
         val chestExists = state.pendingChests.any { it.id == levelKey }
         val chestKind = if (nextLevelCount > 0 && nextLevelCount % 5 == 0) "gold" else "silver"
+        val cosmeticMilestone = nextLevelCount > 0 && nextLevelCount % 5 == 0
+        val earnedPet = if (cosmeticMilestone) catalog.pets.firstOrNull { it.id !in state.ownedPets } else null
+        val earnedFrame = if (cosmeticMilestone) catalog.frames.firstOrNull { it.id !in state.ownedFrames } else null
         var next = state.copy(
             coins = state.coins + reward,
             xp = state.xp + 25,
@@ -220,13 +223,56 @@ object GameEngineAdvanced {
             levelRewarded = true,
             combo = 0,
             completedLevelIds = state.completedLevelIds + levelKey,
+            ownedPets = if (earnedPet != null) state.ownedPets + earnedPet.id else state.ownedPets,
+            ownedFrames = if (earnedFrame != null) state.ownedFrames + earnedFrame.id else state.ownedFrames,
             pendingChests = if (!alreadyCompleted && !chestExists) {
                 state.pendingChests + PendingChest(levelKey, chestKind)
             } else state.pendingChests,
             achievements = if (!state.hintsUsedThisLevel) state.achievements + "no_hints" else state.achievements
         )
         next = GameEngine.applyAchievementRewards(catalog, state, next)
-        return TurnResult(next, "complete", "Уровень пройден! +$reward монет и +25 XP", reward)
+        val cosmeticMessage = buildList {
+            earnedPet?.let { add("🐾 питомец «${it.name}»") }
+            earnedFrame?.let { add("🖼️ рамка «${it.name}»") }
+        }.takeIf { it.isNotEmpty() }?.joinToString(" и ")?.let { " · Награда: $it" }.orEmpty()
+        return TurnResult(next, "complete", "Уровень пройден! +$reward монет и +25 XP$cosmeticMessage", reward)
+    }
+
+    fun cancelSpecialAndReturn(state: GameState): GameState {
+        if (state.savedMainJson.isBlank()) {
+            return state.copy(
+                isGoldenLevel = false, goldenLevelIndex = -1,
+                isSecretLevel = false, secretMilestone = 0,
+                activeLetters = emptyList(), activeWords = emptyList(), activeBonus = emptyList()
+            )
+        }
+        val snapshot = runCatching { GameStorage.restoreSnapshot(state.savedMainJson) }.getOrNull()
+            ?: return state.copy(
+                isGoldenLevel = false, goldenLevelIndex = -1,
+                isSecretLevel = false, secretMilestone = 0,
+                activeLetters = emptyList(), activeWords = emptyList(), activeBonus = emptyList(),
+                savedMainJson = ""
+            )
+        return state.copy(
+            levelIndex = snapshot.levelIndex,
+            found = snapshot.found,
+            foundBonus = snapshot.foundBonus,
+            levelCompleted = snapshot.levelCompleted,
+            levelRewarded = snapshot.levelRewarded,
+            hintsUsedThisLevel = snapshot.hintsUsedThisLevel,
+            hintedCells = snapshot.hintedCells,
+            goldenWord = snapshot.goldenWord,
+            goldenFound = snapshot.goldenFound,
+            isGoldenLevel = false,
+            goldenLevelIndex = -1,
+            isSecretLevel = false,
+            secretMilestone = 0,
+            activeLetters = snapshot.activeLetters,
+            activeWords = snapshot.activeWords,
+            activeBonus = snapshot.activeBonus,
+            combo = snapshot.combo,
+            savedMainJson = ""
+        )
     }
 
     fun finishSpecialAndReturn(state: GameState): TurnResult {
