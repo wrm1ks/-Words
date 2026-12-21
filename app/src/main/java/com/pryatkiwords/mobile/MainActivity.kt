@@ -270,22 +270,22 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item {
             Eyebrow("ТВОИ ВОЗМОЖНОСТИ")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactFeatureTile("🐾", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
-                CompactFeatureTile("✨", "Магазин", "Редкие предметы", Modifier.weight(1f), onShop)
+                CompactFeatureTile("collection", "Коллекция", "Питомцы и рамки", Modifier.weight(1f), onCollection)
+                CompactFeatureTile("shop", "Магазин", "Редкие предметы", Modifier.weight(1f), onShop)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactFeatureTile("🏆", "Достижения", "${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
-                CompactFeatureTile("👤", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
+                CompactFeatureTile("achievements", "Достижения", "${game.achievements.size} открыто", Modifier.weight(1f), onAchievements)
+                CompactFeatureTile("profile", "Профиль", "Твоя статистика", Modifier.weight(1f), onProfile)
             }
         }
         item {
             val goldenPlayedToday = game.goldenLevelDate == java.time.LocalDate.now().toString()
             val secretMilestone = GameEngineAdvanced.availableSecretMilestone(game)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactFeatureTile("🏆", "Золотой уровень", if (goldenPlayedToday) "Уже пройден сегодня" else "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
-                CompactFeatureTile("🌀", "Секретный портал", when {
+                CompactFeatureTile("golden", "Золотой уровень", if (goldenPlayedToday) "Уже пройден сегодня" else "Ежедневный вызов ×3", Modifier.weight(1f), onGolden)
+                CompactFeatureTile("secret", "Секретный портал", when {
                     game.savedMainJson.isNotBlank() -> "Продолжи испытание"
                     secretMilestone > 0 -> "Открыт этап $secretMilestone"
                     else -> "Каждые 5 уровней"
@@ -295,7 +295,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompactFeatureTile("chests", "Сундуки", "${game.pendingChests.size} ожидает", Modifier.weight(1f), onChests)
-                CompactFeatureTile("🗺️", "Карта миров", "${game.completedLevelIds.size} уровней", Modifier.weight(1f), onWorlds)
+                CompactFeatureTile("worlds", "Карта миров", "${game.completedLevelIds.size} уровней", Modifier.weight(1f), onWorlds)
             }
         }
         item {
@@ -306,12 +306,12 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactFeatureTile("📖", "Книга слов", "${game.bookFoundWords.size} найдено", Modifier.weight(1f), onWordBook)
+                CompactFeatureTile("wordbook", "Книга слов", "${game.bookFoundWords.size} найдено", Modifier.weight(1f), onWordBook)
                 CompactFeatureTile("calendar", "Календарь наград", "30 дней подарков", Modifier.weight(1f), onDailyCalendar)
             }
         }
         // Winter shop intentionally remains the only full-width shortcut.
-        item { FeatureTile("❄️", "Зимний магазин", "Сезонные предметы", Modifier.fillMaxWidth(), onWinterShop) }
+        item { WinterShopTile(onWinterShop) }
 
     }
 }
@@ -1159,35 +1159,187 @@ fun CoinIcon(modifier: Modifier = Modifier) {
 @Composable
 private fun FeatureArtwork(kind: String, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val w = size.width; val h = size.height; val cx = w / 2f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .075f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val cy = h / 2f
+        val outline = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = w * .055f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+        fun point(x: Float, y: Float) = Offset(w * x, h * y)
         when (kind) {
+            "collection" -> {
+                drawCircle(Color(0xFF245E75), w*.46f, point(.5f,.52f))
+                drawCircle(Color(0xFF63E4E8), w*.46f, point(.5f,.48f), style=outline)
+                drawCircle(Color(0xFFFFD477), w*.12f, point(.31f,.29f))
+                drawCircle(Color(0xFFFFD477), w*.12f, point(.69f,.29f))
+                drawOval(Color(0xFFB7A0FF), topLeft=point(.25f,.31f), size=androidx.compose.ui.geometry.Size(w*.5f,h*.53f))
+                drawCircle(Color(0xFF211A42), w*.035f, point(.40f,.51f))
+                drawCircle(Color(0xFF211A42), w*.035f, point(.60f,.51f))
+                drawArc(Color(0xFF211A42), 15f, 150f, false, point(.40f,.55f), androidx.compose.ui.geometry.Size(w*.2f,h*.15f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.025f))
+                drawCircle(Color.White, w*.035f, point(.78f,.18f))
+            }
+            "shop" -> {
+                drawRoundRect(Color(0xFFB45DCE), point(.18f,.34f), androidx.compose.ui.geometry.Size(w*.64f,h*.54f), androidx.compose.ui.geometry.CornerRadius(w*.10f))
+                drawRoundRect(Color(0xFFFFB5E5), point(.18f,.34f), androidx.compose.ui.geometry.Size(w*.64f,h*.54f), androidx.compose.ui.geometry.CornerRadius(w*.10f), style=outline)
+                drawArc(Color(0xFFFFD477), 180f, 180f, false, point(.34f,.12f), androidx.compose.ui.geometry.Size(w*.32f,h*.42f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.07f))
+                drawLine(Color(0xFFFFE6A1), point(.5f,.38f), point(.5f,.77f), w*.055f)
+                drawLine(Color(0xFFFFE6A1), point(.32f,.57f), point(.68f,.57f), w*.055f)
+                drawCircle(Color.White, w*.035f, point(.82f,.19f))
+                drawLine(Color.White, point(.82f,.10f), point(.82f,.28f), w*.025f)
+                drawLine(Color.White, point(.73f,.19f), point(.91f,.19f), w*.025f)
+            }
+            "achievements" -> {
+                val medal = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w*.5f,h*.08f); lineTo(w*.87f,h*.24f); lineTo(w*.81f,h*.61f)
+                    quadraticTo(w*.5f,h*.94f,w*.19f,h*.61f); lineTo(w*.13f,h*.24f); close()
+                }
+                drawPath(medal, Color(0xFFB77A25))
+                drawPath(medal, Color(0xFFFFE39A), style=outline)
+                drawCircle(Color(0xFFFFD477), w*.22f, point(.5f,.46f))
+                drawCircle(Color(0xFFFFF1B8), w*.16f, point(.5f,.46f), style=outline)
+                val star = androidx.compose.ui.graphics.Path().apply {
+                    for(i in 0 until 10) {
+                        val a = -Math.PI/2 + i*Math.PI/5
+                        val r = if(i%2==0) w*.14f else w*.065f
+                        val x=cx+kotlin.math.cos(a).toFloat()*r; val y=h*.46f+kotlin.math.sin(a).toFloat()*r
+                        if(i==0) moveTo(x,y) else lineTo(x,y)
+                    }; close()
+                }
+                drawPath(star, Color(0xFF9A5B16))
+            }
+            "profile" -> {
+                drawCircle(Color(0xFF36518C), w*.46f, point(.5f,.5f))
+                drawCircle(Color(0xFF9BC8FF), w*.46f, point(.5f,.5f), style=outline)
+                drawCircle(Color(0xFFFFD3B0), w*.17f, point(.5f,.34f))
+                drawArc(Color(0xFFB58BFF), 180f, 180f, true, point(.19f,.43f), androidx.compose.ui.geometry.Size(w*.62f,h*.52f))
+                drawArc(Color(0xFFE5D7FF), 180f, 180f, false, point(.19f,.43f), androidx.compose.ui.geometry.Size(w*.62f,h*.52f), style=outline)
+            }
+            "golden" -> {
+                drawCircle(Color(0xFF72501B), w*.46f, point(.5f,.5f))
+                val star = androidx.compose.ui.graphics.Path().apply {
+                    for(i in 0 until 10) {
+                        val a=-Math.PI/2+i*Math.PI/5; val r=if(i%2==0) w*.39f else w*.19f
+                        val x=cx+kotlin.math.cos(a).toFloat()*r; val y=cy+kotlin.math.sin(a).toFloat()*r
+                        if(i==0) moveTo(x,y) else lineTo(x,y)
+                    }; close()
+                }
+                drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF3A6),Color(0xFFFFB52E))))
+                drawPath(star, Color(0xFFFFE9A0), style=outline)
+                drawCircle(Color.White.copy(.8f), w*.035f, point(.28f,.22f))
+            }
+            "secret" -> {
+                drawCircle(Color(0xFF33205F), w*.46f, point(.5f,.5f))
+                drawCircle(Color(0xFFB18CFF), w*.34f, point(.5f,.5f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.09f))
+                drawArc(Color(0xFF61DDE8), 35f, 280f, false, point(.22f,.22f), androidx.compose.ui.geometry.Size(w*.56f,h*.56f), style=androidx.compose.ui.graphics.drawscope.Stroke(w*.075f))
+                drawCircle(Color(0xFFFFD477), w*.09f, point(.5f,.5f))
+                drawCircle(Color.White, w*.035f, point(.78f,.18f))
+                drawCircle(Color.White, w*.025f, point(.19f,.72f))
+            }
+            "worlds" -> {
+                val map = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w*.12f,h*.23f); lineTo(w*.38f,h*.13f); lineTo(w*.62f,h*.23f); lineTo(w*.88f,h*.13f)
+                    lineTo(w*.88f,h*.79f); lineTo(w*.62f,h*.89f); lineTo(w*.38f,h*.79f); lineTo(w*.12f,h*.89f); close()
+                }
+                drawPath(map, Color(0xFF276C68)); drawPath(map, Color(0xFF8DE4C2), style=outline)
+                drawLine(Color(0xFFB7FFF0), point(.38f,.16f), point(.38f,.78f), w*.035f)
+                drawLine(Color(0xFFB7FFF0), point(.62f,.24f), point(.62f,.86f), w*.035f)
+                drawLine(Color(0xFFFFD477), point(.22f,.65f), point(.48f,.43f), w*.045f)
+                drawLine(Color(0xFFFFD477), point(.48f,.43f), point(.74f,.57f), w*.045f)
+                drawCircle(Color.White, w*.075f, point(.22f,.65f))
+                drawCircle(Color(0xFFFFD477), w*.075f, point(.74f,.57f))
+            }
+            "wordbook" -> {
+                val left = androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.2f); quadraticTo(w*.25f,h*.08f,w*.12f,h*.22f); lineTo(w*.12f,h*.8f); quadraticTo(w*.32f,h*.67f,cx,h*.82f); close() }
+                val right = androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.2f); quadraticTo(w*.75f,h*.08f,w*.88f,h*.22f); lineTo(w*.88f,h*.8f); quadraticTo(w*.68f,h*.67f,cx,h*.82f); close() }
+                drawPath(left, Color(0xFF4D70B8)); drawPath(right, Color(0xFF6D55D9))
+                drawPath(left, Color(0xFFB9D7FF), style=outline); drawPath(right, Color(0xFFD8C8FF), style=outline)
+                for(i in 0..2) {
+                    val y=h*(.38f+i*.13f)
+                    drawLine(Color.White.copy(.8f), point(.22f,y), point(.43f,y), w*.025f)
+                    drawLine(Color.White.copy(.8f), point(.57f,y), point(.78f,y), w*.025f)
+                }
+                drawLine(Color(0xFFFFD477), point(.5f,.19f), point(.5f,.82f), w*.035f)
+            }
             "events" -> {
                 val p = androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.08f); lineTo(w*.88f,h*.22f); lineTo(w*.82f,h*.66f); quadraticTo(cx,h*.96f,w*.18f,h*.66f); lineTo(w*.12f,h*.22f); close() }
-                drawPath(p,Color(0xFF6D55D9)); drawPath(p,Color(0xFFC9B9FF),style=stroke)
-                drawLine(Color.White,Offset(w*.31f,h*.49f),Offset(w*.45f,h*.63f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
-                drawLine(Color.White,Offset(w*.45f,h*.63f),Offset(w*.72f,h*.34f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                drawPath(p,Color(0xFF6D55D9)); drawPath(p,Color(0xFFC9B9FF),style=outline)
+                drawLine(Color.White,point(.31f,.49f),point(.45f,.63f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(Color.White,point(.45f,.63f),point(.72f,.34f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
             }
             "calendar" -> {
-                drawRoundRect(Color(0xFF2E9F9A),Offset(w*.12f,h*.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f))
-                drawRoundRect(Color(0xFFB7FFF0),Offset(w*.12f,h*.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f),style=stroke)
-                drawLine(Color(0xFFFFD477),Offset(w*.3f,h*.08f),Offset(w*.3f,h*.28f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round); drawLine(Color(0xFFFFD477),Offset(w*.7f,h*.08f),Offset(w*.7f,h*.28f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
-                for(row in 0..1) for(col in 0..2) drawCircle(Color.White,w*.045f,Offset(w*(.3f+col*.2f),h*(.49f+row*.2f)))
-                drawCircle(Color(0xFFFFD477),w*.07f,Offset(w*.7f,h*.69f))
+                drawRoundRect(Color(0xFF2E9F9A),point(.12f,.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f))
+                drawRoundRect(Color(0xFFB7FFF0),point(.12f,.16f),androidx.compose.ui.geometry.Size(w*.76f,h*.72f),androidx.compose.ui.geometry.CornerRadius(w*.13f),style=outline)
+                drawLine(Color(0xFFFFD477),point(.3f,.08f),point(.3f,.28f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(Color(0xFFFFD477),point(.7f,.08f),point(.7f,.28f),w*.08f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                for(row in 0..1) for(col in 0..2) drawCircle(Color.White,w*.045f,point(.3f+col*.2f,.49f+row*.2f))
+                drawCircle(Color(0xFFFFD477),w*.07f,point(.7f,.69f))
             }
             "chests" -> {
-                drawRoundRect(Color(0xFFB97835),Offset(w*.12f,h*.35f),androidx.compose.ui.geometry.Size(w*.76f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.1f))
-                drawRoundRect(Color(0xFFFFD477),Offset(w*.12f,h*.35f),androidx.compose.ui.geometry.Size(w*.76f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.1f),style=stroke)
-                drawArc(Color(0xFFE7A94F),180f,180f,true,Offset(w*.12f,h*.13f),androidx.compose.ui.geometry.Size(w*.76f,h*.46f))
-                drawArc(Color(0xFFFFD477),180f,180f,true,Offset(w*.12f,h*.13f),androidx.compose.ui.geometry.Size(w*.76f,h*.46f),style=stroke)
-                drawRoundRect(Color(0xFFFFE6A1),Offset(w*.43f,h*.43f),androidx.compose.ui.geometry.Size(w*.14f,h*.23f),androidx.compose.ui.geometry.CornerRadius(w*.04f))
+                drawRoundRect(Color(0xFFB97835),point(.12f,.35f),androidx.compose.ui.geometry.Size(w*.76f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.1f))
+                drawRoundRect(Color(0xFFFFD477),point(.12f,.35f),androidx.compose.ui.geometry.Size(w*.76f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.1f),style=outline)
+                drawArc(Color(0xFFE7A94F),180f,180f,true,point(.12f,.13f),androidx.compose.ui.geometry.Size(w*.76f,h*.46f))
+                drawArc(Color(0xFFFFD477),180f,180f,true,point(.12f,.13f),androidx.compose.ui.geometry.Size(w*.76f,h*.46f),style=outline)
+                drawRoundRect(Color(0xFFFFE6A1),point(.43f,.43f),androidx.compose.ui.geometry.Size(w*.14f,h*.23f),androidx.compose.ui.geometry.CornerRadius(w*.04f))
             }
             "roulette" -> {
                 val colors=listOf(Color(0xFF41C6C1),Color(0xFF8A65E8),Color(0xFFFFC45B),Color(0xFFE56D9A))
-                colors.forEachIndexed { i,col -> drawArc(col,i*90f,90f,true,Offset(w*.1f,h*.1f),androidx.compose.ui.geometry.Size(w*.8f,h*.8f)) }
+                colors.forEachIndexed { i,col -> drawArc(col,i*90f,90f,true,point(.1f,.1f),androidx.compose.ui.geometry.Size(w*.8f,h*.8f)) }
                 drawCircle(Color(0xFF211A42),w*.17f); drawCircle(Color(0xFFFFE6A1),w*.12f)
-                val pointer=androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.02f); lineTo(w*.38f,h*.25f); lineTo(w*.62f,h*.25f); close() }; drawPath(pointer,Color(0xFFFFD477))
+                val pointer=androidx.compose.ui.graphics.Path().apply { moveTo(cx,h*.02f); lineTo(w*.38f,h*.25f); lineTo(w*.62f,h*.25f); close() }
+                drawPath(pointer,Color(0xFFFFD477))
             }
+        }
+    }
+}
+
+@Composable
+private fun WinterShopTile(click: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(116.dp).shadow(15.dp, RoundedCornerShape(23.dp))
+            .clip(RoundedCornerShape(23.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF174B78),Color(0xFF34245F),Color(0xFF762D59))))
+            .border(1.5.dp, Color(0xFFFFD477).copy(.75f), RoundedCornerShape(23.dp))
+            .clickable(onClick=click)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w=size.width; val h=size.height
+            val flakes=listOf(.08f to .2f,.23f to .72f,.42f to .15f,.7f to .78f,.9f to .22f,.82f to .48f)
+            flakes.forEach { (x,y) ->
+                val r=w*.012f
+                drawCircle(Color.White.copy(.7f),r,Offset(w*x,h*y))
+                drawLine(Color.White.copy(.48f),Offset(w*x-r*2,h*y),Offset(w*x+r*2,h*y),r*.35f)
+                drawLine(Color.White.copy(.48f),Offset(w*x,h*y-r*2),Offset(w*x,h*y+r*2),r*.35f)
+            }
+        }
+        Row(Modifier.fillMaxSize().padding(horizontal=17.dp,vertical=13.dp),verticalAlignment=Alignment.CenterVertically) {
+            Canvas(Modifier.size(76.dp)) {
+                val w=size.width; val h=size.height
+                fun tri(top:Float,bottom:Float,half:Float,color:Color) {
+                    val p=androidx.compose.ui.graphics.Path().apply { moveTo(w/2,h*top); lineTo(w/2-w*half,h*bottom); lineTo(w/2+w*half,h*bottom); close() }
+                    drawPath(p,color)
+                }
+                drawRoundRect(Color(0xFF8C4B2D),Offset(w*.43f,h*.72f),androidx.compose.ui.geometry.Size(w*.14f,h*.22f),androidx.compose.ui.geometry.CornerRadius(w*.025f))
+                tri(.08f,.48f,.28f,Color(0xFF64CFA5))
+                tri(.28f,.70f,.42f,Color(0xFF269B79))
+                tri(.48f,.88f,.49f,Color(0xFF16765F))
+                drawCircle(Color(0xFFFFD477),w*.075f,Offset(w*.5f,h*.08f))
+                listOf(.34f to .43f,.63f to .51f,.42f to .67f,.68f to .75f).forEach { (x,y) -> drawCircle(Color(0xFFFFD477),w*.045f,Offset(w*x,h*y)) }
+                drawRoundRect(Color(0xFFE75C79),Offset(w*.02f,h*.73f),androidx.compose.ui.geometry.Size(w*.23f,h*.2f),androidx.compose.ui.geometry.CornerRadius(w*.025f))
+                drawLine(Color(0xFFFFE6A1),Offset(w*.135f,h*.73f),Offset(w*.135f,h*.93f),w*.025f)
+                drawLine(Color(0xFFFFE6A1),Offset(w*.02f,h*.83f),Offset(w*.25f,h*.83f),w*.025f)
+            }
+            Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("❄  НОВОГОДНЯЯ ЛАВКА  ❄",color=Color(0xFFFFE6A1),fontSize=9.sp,fontWeight=FontWeight.Black,letterSpacing=1.2.sp)
+                Text("Зимний магазин",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Black)
+                Text("Праздничные питомцы и украшения",color=Color.White.copy(.82f),fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+            Text("›",color=Color(0xFFFFE6A1),fontSize=32.sp,fontWeight=FontWeight.Light)
+        }
+        Box(Modifier.align(Alignment.TopEnd).padding(top=8.dp,end=12.dp).clip(CircleShape).background(Color(0xFFFFD477)).padding(horizontal=8.dp,vertical=3.dp)) {
+            Text("ЗИМА",color=Color(0xFF49305E),fontSize=8.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp)
         }
     }
 }
