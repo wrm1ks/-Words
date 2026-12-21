@@ -624,7 +624,7 @@ private fun DepthText(
 }
 
 @Composable
-private fun ProfileStat(symbol: String, value: String, label: String, modifier: Modifier = Modifier) {
+private fun ProfileStat(symbol: String, value: String, label: String, modifier: Modifier = Modifier, coin: Boolean = false) {
     Column(
         modifier
             .heightIn(min = 104.dp)
@@ -635,7 +635,7 @@ private fun ProfileStat(symbol: String, value: String, label: String, modifier: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text(symbol, color = Aqua, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        if (coin) CoinIcon(Modifier.size(22.dp)) else Text(symbol, color = Aqua, fontSize = 17.sp, fontWeight = FontWeight.Black)
         DepthText(value, Modifier.fillMaxWidth(), fontSize = 21.sp, textAlign = TextAlign.Center)
         Text(
             label,
@@ -901,7 +901,7 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProfileStat("Aa", game.totalWords.toString(), "СЛОВ", Modifier.weight(1f).fillMaxWidth())
                 ProfileStat("✦", game.totalBonus.toString(), "БОНУСНЫЕ СЛОВА", Modifier.weight(1f).fillMaxWidth())
-                ProfileStat("◈", game.totalCoinsEarned.toString(), "МОНЕТЫ", Modifier.weight(1f).fillMaxWidth())
+                ProfileStat("", game.totalCoinsEarned.toString(), "МОНЕТЫ", Modifier.weight(1f).fillMaxWidth(), coin = true)
             }
         }
         item { ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements) }
