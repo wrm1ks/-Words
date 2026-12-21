@@ -1,19 +1,21 @@
 package com.pryatkiwords.mobile
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,57 +37,132 @@ fun FrameArtwork(
         val h = this.size.height
         val inset = w * .09f
         val stroke = (w * .075f).coerceAtLeast(2f)
-        if (circular) {
-            drawCircle(color.copy(alpha = .18f), radius = w * .49f)
-            drawCircle(color, radius = w * .43f, style = Stroke(stroke))
-            drawCircle(Color.White.copy(alpha = .75f), radius = w * .36f, style = Stroke(stroke * .22f))
-        } else {
-            drawRoundRect(color.copy(alpha = .14f), Offset(inset, inset), Size(w - inset * 2, h - inset * 2), CornerRadius(w * .19f))
-            drawRoundRect(color, Offset(inset, inset), Size(w - inset * 2, h - inset * 2), CornerRadius(w * .19f), style = Stroke(stroke))
-            drawRoundRect(Color.White.copy(alpha = .55f), Offset(inset + stroke, inset + stroke), Size(w - (inset + stroke) * 2, h - (inset + stroke) * 2), CornerRadius(w * .16f), style = Stroke(stroke * .22f))
-        }
-        // Distinct corner ornaments and particles for effect frames.
-        val points = when (frameId) {
-            "inferno" -> listOf(Offset(.20f,.19f),Offset(.79f,.18f),Offset(.18f,.80f),Offset(.82f,.79f),Offset(.50f,.08f))
-            "stardust","nebula","cosmic" -> listOf(Offset(.18f,.22f),Offset(.78f,.20f),Offset(.22f,.77f),Offset(.80f,.76f),Offset(.50f,.10f),Offset(.50f,.90f))
-            "prism" -> listOf(Offset(.16f,.50f),Offset(.84f,.50f),Offset(.50f,.15f),Offset(.50f,.85f))
-            "aurora","ice","ocean" -> listOf(Offset(.18f,.24f),Offset(.82f,.24f),Offset(.18f,.76f),Offset(.82f,.76f))
-            "newyear_aurora" -> listOf(Offset(.12f,.20f),Offset(.88f,.20f),Offset(.12f,.80f),Offset(.88f,.80f),Offset(.50f,.08f),Offset(.50f,.92f))
-            else -> listOf(Offset(.20f,.20f),Offset(.80f,.20f),Offset(.20f,.80f),Offset(.80f,.80f))
-        }
-        points.forEachIndexed { index, point ->
-            val radius = if (frameId in setOf("inferno","stardust","prism","cosmic","nebula")) w * .055f else w * .035f
-            val particleColor = if (index % 2 == 0) Color.White else color.copy(alpha = .95f)
-            drawCircle(particleColor, radius, Offset(point.x * w, point.y * h))
-            if (frameId in setOf("inferno","stardust","prism","cosmic","nebula")) {
-                drawLine(particleColor.copy(alpha = .7f), Offset(point.x*w-radius*1.8f,point.y*h), Offset(point.x*w+radius*1.8f,point.y*h), radius*.35f)
-                drawLine(particleColor.copy(alpha = .7f), Offset(point.x*w,point.y*h-radius*1.8f), Offset(point.x*w,point.y*h+radius*1.8f), radius*.35f)
-            }
-        }
-        if (animated) {
-            val count = if (frameId == "inferno") 12 else 8
-            repeat(count) { i ->
-                val x = ((i * 37f / count) + phase * (if (i % 2 == 0) 24f else -18f) + 100f) % 100f
-                val y = ((i * 61f / count) + phase * (if (i % 2 == 0) -28f else 20f) + 100f) % 100f
-                val particle = when(frameId) {
-                    "inferno" -> Color(0xFFFF9A63)
-                    "newyear_aurora" -> listOf(Color(0xFF7DEBFF),Color(0xFFFFD77A),Color(0xFFC9A7FF))[i%3]
-                    "prism" -> listOf(Color(0xFF67E8F9),Color(0xFFF0ABFC),Color(0xFFC4B5FD))[i%3]
-                    "emerald" -> Color(0xFF86EFAC)
-                    else -> Color.White
+
+        if (frameId == "newyear_classic") {
+            val red = Color(0xFFB72F48)
+            val deepRed = Color(0xFF641D36)
+            val gold = Color(0xFFFFD66E)
+            val ivory = Color(0xFFFFF0C2)
+            if (circular) {
+                drawCircle(deepRed, radius = w * .485f)
+                drawCircle(Brush.sweepGradient(listOf(gold, ivory, Color(0xFFB77A25), gold)), radius = w * .445f, style = Stroke(w * .095f))
+                drawCircle(red, radius = w * .365f, style = Stroke(w * .075f))
+                drawCircle(ivory.copy(alpha = .8f), radius = w * .315f, style = Stroke(w * .018f))
+                listOf(0f, 90f, 180f, 270f).forEach { angle ->
+                    val rad = Math.toRadians(angle.toDouble())
+                    val cx = w * .445f + kotlin.math.cos(rad).toFloat() * w * .0f
+                    val cy = h * .445f + kotlin.math.sin(rad).toFloat() * h * .0f
+                    drawCircle(gold, w * .052f, Offset(cx, cy))
+                    drawCircle(red, w * .027f, Offset(cx, cy))
                 }
-                drawCircle(particle.copy(alpha=.45f + .4f * (1f-kotlin.math.abs(phase-.5f)*2f)), w*.018f, Offset(w*x/100f,h*y/100f))
+            } else {
+                drawRoundRect(deepRed, Offset(w*.035f,h*.035f), Size(w*.93f,h*.93f), CornerRadius(w*.22f))
+                drawRoundRect(Brush.linearGradient(listOf(gold, ivory, Color(0xFFB77A25), gold)), Offset(w*.075f,h*.075f), Size(w*.85f,h*.85f), CornerRadius(w*.19f), style=Stroke(w*.09f))
+                drawRoundRect(red, Offset(w*.17f,h*.17f), Size(w*.66f,h*.66f), CornerRadius(w*.14f), style=Stroke(w*.055f))
+                drawRoundRect(ivory.copy(alpha=.85f), Offset(w*.235f,h*.235f), Size(w*.53f,h*.53f), CornerRadius(w*.11f), style=Stroke(w*.018f))
+                drawRoundRect(gold, Offset(w*.42f,h*.035f), Size(w*.16f,h*.13f), CornerRadius(w*.035f))
+                drawCircle(red, w*.045f, Offset(w*.5f,h*.10f))
             }
-        }
-        if (frameId == "royal" || frameId == "royalblue") {
-            val crownY = h * .08f
-            drawLine(color, Offset(w*.34f,crownY+w*.10f), Offset(w*.25f,crownY), stroke)
-            drawLine(color, Offset(w*.25f,crownY), Offset(w*.50f,crownY+w*.08f), stroke)
-            drawLine(color, Offset(w*.50f,crownY+w*.08f), Offset(w*.75f,crownY), stroke)
-            drawLine(color, Offset(w*.75f,crownY), Offset(w*.66f,crownY+w*.10f), stroke)
+            val ornaments = if (circular) listOf(Offset(.5f,.055f),Offset(.945f,.5f),Offset(.5f,.945f),Offset(.055f,.5f)) else listOf(Offset(.15f,.15f),Offset(.85f,.15f),Offset(.15f,.85f),Offset(.85f,.85f))
+            ornaments.forEachIndexed { index, p ->
+                val center = Offset(p.x*w,p.y*h)
+                drawCircle(gold, w*.055f, center)
+                drawCircle(if(index%2==0) red else Color(0xFF26734D), w*.032f, center)
+                drawCircle(ivory, w*.012f, Offset(center.x-w*.018f,center.y-w*.018f))
+            }
+            // Tiny evergreen sprigs make this a festive ornament, not a standard outline.
+            if (!circular) {
+                for (side in listOf(.12f,.88f)) {
+                    val x=w*side
+                    drawLine(Color(0xFF3B9B68),Offset(x-w*.045f,h*.5f),Offset(x+w*.045f,h*.5f),w*.025f)
+                    drawCircle(Color(0xFF3B9B68),w*.035f,Offset(x-w*.025f,h*.47f))
+                    drawCircle(Color(0xFF3B9B68),w*.035f,Offset(x+w*.025f,h*.53f))
+                }
+            }
+        } else if (frameId == "newyear_aurora") {
+            val aurora = Brush.sweepGradient(listOf(Color(0xFF53DDE0),Color(0xFFB58BFF),Color(0xFFFFD77A),Color(0xFF66E6B7),Color(0xFF53DDE0)))
+            val glow = Brush.linearGradient(listOf(Color(0xFF173B67),Color(0xFF4A3C83),Color(0xFF176D75)))
+            if (circular) {
+                drawCircle(glow, radius=w*.485f)
+                drawCircle(aurora, radius=w*.445f, style=Stroke(w*.12f))
+                drawCircle(Color(0xFFBDFBFF).copy(alpha=.85f), radius=w*.365f, style=Stroke(w*.025f))
+                drawCircle(Color.White.copy(alpha=.55f), radius=w*.325f, style=Stroke(w*.012f))
+            } else {
+                drawRoundRect(glow, Offset(w*.035f,h*.035f), Size(w*.93f,h*.93f), CornerRadius(w*.22f))
+                drawRoundRect(aurora, Offset(w*.075f,h*.075f), Size(w*.85f,h*.85f), CornerRadius(w*.19f), style=Stroke(w*.11f))
+                drawRoundRect(Color(0xFFBDFBFF).copy(alpha=.9f), Offset(w*.18f,h*.18f), Size(w*.64f,h*.64f), CornerRadius(w*.14f), style=Stroke(w*.025f))
+                drawRoundRect(Color.White.copy(alpha=.45f), Offset(w*.235f,h*.235f), Size(w*.53f,h*.53f), CornerRadius(w*.11f), style=Stroke(w*.012f))
+            }
+            repeat(3) { band ->
+                val y = h*(.28f+band*.20f) + kotlin.math.sin((phase*6.28318f+band).toDouble()).toFloat()*h*.035f
+                val wave = Path().apply {
+                    moveTo(-w*.05f,y+h*.06f)
+                    cubicTo(w*.22f,y-h*.13f,w*.34f,y+h*.15f,w*.53f,y)
+                    cubicTo(w*.72f,y-h*.14f,w*.83f,y+h*.10f,w*1.05f,y-h*.035f)
+                }
+                val waveColor = listOf(Color(0xFF77F0D0),Color(0xFF8DDFFF),Color(0xFFC7A5FF))[band]
+                drawPath(wave, waveColor.copy(alpha=.24f+.18f*band), style=Stroke(w*.035f))
+                drawPath(wave, Color.White.copy(alpha=.26f), style=Stroke(w*.009f))
+            }
+            repeat(10) { i ->
+                val x = ((i*29f/countForAurora()) + phase*if(i%2==0) 18f else -12f + 100f) % 100f
+                val y = ((i*43f/10f) + phase*(if(i%2==0) -22f else 16f) + 100f) % 100f
+                val r = w*(.012f+(i%3)*.004f)
+                val sparkle = if(i%3==0) Color(0xFFFFE6A1) else Color(0xFFD8FFFF)
+                drawCircle(sparkle.copy(alpha=.5f+.45f*kotlin.math.abs(kotlin.math.sin((phase*6.28318f+i).toDouble()).toFloat())),r,Offset(w*x/100f,h*y/100f))
+            }
+        } else {
+            if (circular) {
+                drawCircle(color.copy(alpha = .18f), radius = w * .49f)
+                drawCircle(color, radius = w * .43f, style = Stroke(stroke))
+                drawCircle(Color.White.copy(alpha = .75f), radius = w * .36f, style = Stroke(stroke * .22f))
+            } else {
+                drawRoundRect(color.copy(alpha = .14f), Offset(inset, inset), Size(w - inset * 2, h - inset * 2), CornerRadius(w * .19f))
+                drawRoundRect(color, Offset(inset, inset), Size(w - inset * 2, h - inset * 2), CornerRadius(w * .19f), style = Stroke(stroke))
+                drawRoundRect(Color.White.copy(alpha = .55f), Offset(inset + stroke, inset + stroke), Size(w - (inset + stroke) * 2, h - (inset + stroke) * 2), CornerRadius(w * .16f), style = Stroke(stroke * .22f))
+            }
+            val points = when (frameId) {
+                "inferno" -> listOf(Offset(.20f,.19f),Offset(.79f,.18f),Offset(.18f,.80f),Offset(.82f,.79f),Offset(.50f,.08f))
+                "stardust","nebula","cosmic" -> listOf(Offset(.18f,.22f),Offset(.78f,.20f),Offset(.22f,.77f),Offset(.80f,.76f),Offset(.50f,.10f),Offset(.50f,.90f))
+                "prism" -> listOf(Offset(.16f,.50f),Offset(.84f,.50f),Offset(.50f,.15f),Offset(.50f,.85f))
+                "aurora","ice","ocean" -> listOf(Offset(.18f,.24f),Offset(.82f,.24f),Offset(.18f,.76f),Offset(.82f,.76f))
+                else -> listOf(Offset(.20f,.20f),Offset(.80f,.20f),Offset(.20f,.80f),Offset(.80f,.80f))
+            }
+            points.forEachIndexed { index, point ->
+                val radius = if (frameId in setOf("inferno","stardust","prism","cosmic","nebula")) w * .055f else w * .035f
+                val particleColor = if (index % 2 == 0) Color.White else color.copy(alpha = .95f)
+                drawCircle(particleColor, radius, Offset(point.x * w, point.y * h))
+                if (frameId in setOf("inferno","stardust","prism","cosmic","nebula")) {
+                    drawLine(particleColor.copy(alpha = .7f), Offset(point.x*w-radius*1.8f,point.y*h), Offset(point.x*w+radius*1.8f,point.y*h), radius*.35f)
+                    drawLine(particleColor.copy(alpha = .7f), Offset(point.x*w,point.y*h-radius*1.8f), Offset(point.x*w,point.y*h+radius*1.8f), radius*.35f)
+                }
+            }
+            if (animated) {
+                val count = if (frameId == "inferno") 12 else 8
+                repeat(count) { i ->
+                    val x = ((i * 37f / count) + phase * (if (i % 2 == 0) 24f else -18f) + 100f) % 100f
+                    val y = ((i * 61f / count) + phase * (if (i % 2 == 0) -28f else 20f) + 100f) % 100f
+                    val particle = when(frameId) {
+                        "inferno" -> Color(0xFFFF9A63)
+                        "prism" -> listOf(Color(0xFF67E8F9),Color(0xFFF0ABFC),Color(0xFFC4B5FD))[i%3]
+                        "emerald" -> Color(0xFF86EFAC)
+                        else -> Color.White
+                    }
+                    drawCircle(particle.copy(alpha=.45f + .4f * (1f-kotlin.math.abs(phase-.5f)*2f)), w*.018f, Offset(w*x/100f,h*y/100f))
+                }
+            }
+            if (frameId == "royal" || frameId == "royalblue") {
+                val crownY = h * .08f
+                drawLine(color, Offset(w*.34f,crownY+w*.10f), Offset(w*.25f,crownY), stroke)
+                drawLine(color, Offset(w*.25f,crownY), Offset(w*.50f,crownY+w*.08f), stroke)
+                drawLine(color, Offset(w*.50f,crownY+w*.08f), Offset(w*.75f,crownY), stroke)
+                drawLine(color, Offset(w*.75f,crownY), Offset(w*.66f,crownY+w*.10f), stroke)
+            }
         }
     }
 }
+
+private fun countForAurora() = 10
 
 private fun frameColor(id: String): Color = when (id) {
     "aurora" -> Color(0xFF8CE8E2)
