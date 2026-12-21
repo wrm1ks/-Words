@@ -235,7 +235,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MiniStat("🏆", "${game.totalLevels}", "УРОВНЕЙ", Modifier.weight(1f))
                         MiniStat("🔤", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
-                        MiniStat("💎", "${game.totalBonus}", "БОНУСОВ", Modifier.weight(1f))
+                        MiniStat("✦", "${game.totalBonus}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
                     }
                 }
             }
@@ -549,6 +549,65 @@ private fun GameActionButton(
 }
 
 @Composable
+private fun DepthText(
+    value: String,
+    modifier: Modifier = Modifier,
+    fontSize: androidx.compose.ui.unit.TextUnit = 22.sp,
+    textAlign: TextAlign = TextAlign.Start
+) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Text(
+            value,
+            modifier = Modifier.offset(x = 0.dp, y = 2.dp),
+            color = Color(0xFF17132F),
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            letterSpacing = .2.sp,
+            textAlign = textAlign,
+            lineHeight = fontSize * 1.18
+        )
+        Text(
+            value,
+            style = androidx.compose.ui.text.TextStyle(
+                brush = Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFD8D0FF), Color(0xFF9FEFF0)))
+            ),
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            letterSpacing = .2.sp,
+            textAlign = textAlign,
+            lineHeight = fontSize * 1.18
+        )
+    }
+}
+
+@Composable
+private fun ProfileStat(symbol: String, value: String, label: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .heightIn(min = 104.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF211E43), Color(0xFF17162F))))
+            .border(1.dp, Purple.copy(alpha = .16f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text(symbol, color = Aqua, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        DepthText(value, Modifier.fillMaxWidth(), fontSize = 21.sp, textAlign = TextAlign.Center)
+        Text(
+            label,
+            color = TextMuted,
+            fontSize = 7.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = .45.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            lineHeight = 9.sp
+        )
+    }
+}
+
+@Composable
 private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
     val secret = GameEngineAdvanced.isSecretCompletionPending(game)
     val golden = game.isGoldenLevel
@@ -567,12 +626,6 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
         golden -> "Блестящая победа! Ежедневное испытание завершено."
         else -> "Отличная работа! Все слова найдены."
     }
-    val emblem = when {
-        secret -> "🌀"
-        golden -> "🏆"
-        else -> "🏅"
-    }
-
     Dialog(onDismissRequest = { }) {
         Box(
             Modifier
@@ -599,7 +652,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                             .background(Brush.radialGradient(listOf(accent.copy(.42f), accent.copy(.10f), Color.Transparent)))
                             .border(1.5.dp, accent.copy(.75f), CircleShape)
                     )
-                    Text(emblem, fontSize = 48.sp)
+                    Text("★", color = Gold, fontSize = 53.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
                     "ПОБЕДА",
@@ -608,11 +661,10 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     fontWeight = FontWeight.Black,
                     letterSpacing = 3.sp
                 )
-                Text(
+                DepthText(
                     title,
-                    color = Color.White,
+                    Modifier.fillMaxWidth(),
                     fontSize = 23.sp,
-                    fontWeight = FontWeight.Black,
                     textAlign = TextAlign.Center
                 )
                 Text(
@@ -627,7 +679,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CompletionStat("🔤", "${game.found.size}", "СЛОВА", Modifier.weight(1f))
-                    CompletionStat("⭐", "${game.foundBonus.size}", "БОНУСЫ", Modifier.weight(1f))
+                    CompletionStat("✦", "${game.foundBonus.size}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
                     CompletionStat("🪙", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f))
                 }
                 Row(
@@ -651,12 +703,6 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Text("➜", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
                 }
-                Text(
-                    "Прогресс сохранён автоматически",
-                    color = Color.White.copy(.42f),
-                    fontSize = 9.sp,
-                    letterSpacing = .5.sp
-                )
             }
             if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
         }
@@ -748,10 +794,10 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniStat("🔤", "${game.totalWords}", "СЛОВ")
-            MiniStat("🏁", "${game.totalLevels}", "УРОВНЕЙ", Modifier.weight(1f))
-            MiniStat("🪙", "${game.totalCoinsEarned}", "ЗАРАБОТАНО", Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProfileStat("Aa", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
+            ProfileStat("✦", "${game.totalBonus}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
+            ProfileStat("◈", "${game.totalCoinsEarned}", "МОНЕТЫ", Modifier.weight(1f))
         }
         ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements)
         ActionRow("📤", "Экспорт сохранения", "Сохранить прогресс в JSON", onExport)
