@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
+private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, NEW_YEAR_EVENT, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
 
 private val Void = Color(0xFF080714)
 private val Deep = Color(0xFF111027)
@@ -147,7 +147,7 @@ private fun WordsApp(catalog: GameCatalog) {
                             },
                             onCollection = { screen = Screen.PROFILE },
                             onShop = { screen = Screen.SHOP },
-                            onWinterShop = { screen = Screen.WINTER_SHOP },
+                            onWinterShop = { screen = Screen.NEW_YEAR_EVENT },
                             onProfile = { screen = Screen.PROFILE },
                             onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onChests = { screen = Screen.CHESTS },
@@ -173,7 +173,8 @@ private fun WordsApp(catalog: GameCatalog) {
                         })
                         Screen.COLLECTION -> CollectionScreen(catalog, game, ::update, { screen = Screen.HOME })
                         Screen.SHOP -> ShopScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
-                        Screen.WINTER_SHOP -> WinterShopScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.WINTER_SHOP -> NewYearEventScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
+                        Screen.NEW_YEAR_EVENT -> NewYearEventScreen(game, ::update, { toast = it }, { screen = Screen.HOME })
                         Screen.PROFILE -> ProfileScreen(catalog, game, { screen = Screen.ACHIEVEMENTS }, { exportLauncher.launch("pryatki-words-save.json") }, { importLauncher.launch(arrayOf("application/json", "text/plain")) }, { screen = Screen.HOME }, ::update)
                         Screen.ACHIEVEMENTS -> AchievementsScreen(catalog, game, { screen = Screen.PROFILE })
                         Screen.CHESTS -> ChestScreen(catalog, game, ::update, { toast = it }, { screen = Screen.HOME })
@@ -269,7 +270,6 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 }
             }
         }
-        item { NewYearEventPanel(game, onUpdate, notify) }
         item {
             Eyebrow("ТВОИ ВОЗМОЖНОСТИ")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -313,8 +313,7 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 CompactFeatureTile("calendar", "Календарь наград", "30 дней подарков", Modifier.weight(1f), onDailyCalendar)
             }
         }
-        // Winter shop intentionally remains the only full-width shortcut.
-        item { WinterShopTile(onWinterShop) }
+        item { NewYearEventPanel(game, onUpdate, notify) { onWinterShop() } }
 
     }
 }
@@ -780,7 +779,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                 ) {
                     CompletionStat("Aa", "${game.found.size}", "СЛОВА", Modifier.weight(1f))
                     CompletionStat("✦", "${game.foundBonus.size}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
-                    CompletionStat("◈", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f))
+                    CompletionStat("", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f), coin = true)
                 }
                 Row(
                     Modifier
@@ -810,7 +809,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
 }
 
 @Composable
-private fun CompletionStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
+private fun CompletionStat(icon: String, value: String, label: String, modifier: Modifier = Modifier, coin: Boolean = false) {
     Column(
         modifier
             .clip(RoundedCornerShape(15.dp))
@@ -820,7 +819,7 @@ private fun CompletionStat(icon: String, value: String, label: String, modifier:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(icon, color = Aqua, fontSize = 15.sp, fontWeight = FontWeight.Black)
+        if (coin) CoinIcon(Modifier.size(22.dp)) else Text(icon, color = Aqua, fontSize = 15.sp, fontWeight = FontWeight.Black)
         DepthText(value, Modifier.fillMaxWidth(), fontSize = 19.sp, textAlign = TextAlign.Center)
         Text(label, color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = .45.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 9.sp)
     }
