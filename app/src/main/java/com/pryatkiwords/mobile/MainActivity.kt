@@ -200,10 +200,12 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                             Text("Уровень ${game.levelIndex + 1}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
                             Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
                         }
-                        Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(76.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet.ifBlank { "fox" }, size = 48.dp) }
-                            if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
-                            else Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(.5f), CircleShape))
+                        if (selectedPetId != null) {
+                            Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(76.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))), contentAlignment = Alignment.Center) { PetArtwork(selectedPetId, size = 48.dp) }
+                                if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
+                                else Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(.5f), CircleShape))
+                            }
                         }
                     }
                     if (selectedPetId != null) {
@@ -291,7 +293,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     fun nearestLetter(point: Offset, width: Float, height: Float): Int? {
         val cx = width / 2f
         val cy = height / 2f
-        val radius = width * .34f
+        val radius = width * .40f
         var bestIndex: Int? = null
         var bestDistance = Float.MAX_VALUE
         shuffled.forEachIndexed { slot, actualIndex ->
@@ -386,8 +388,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             ) {
                 val wheelSize = minOf(190.dp, maxWidth, maxHeight)
                 val wheelCenter = wheelSize / 2
-                val wheelRadius = wheelSize * .34f
-                val letterSize = minOf(44.dp, wheelSize * .24f)
+                val wheelRadius = wheelSize * .40f
+                val letterSize = minOf(38.dp, wheelSize * .21f)
                 Box(
                     Modifier.size(wheelSize).pointerInput(level.letters, shuffled, game.levelIndex, wheelSize) {
                         detectDragGestures(
@@ -416,8 +418,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             val slot = shuffled.indexOf(actual)
                             if (slot < 0) null else {
                                 val angle = -Math.PI / 2.0 + 2.0 * Math.PI * slot / shuffled.size
-                                Offset(size.width / 2f + kotlin.math.cos(angle).toFloat() * size.width * .34f,
-                                    size.height / 2f + kotlin.math.sin(angle).toFloat() * size.height * .34f)
+                                Offset(size.width / 2f + kotlin.math.cos(angle).toFloat() * size.width * .40f,
+                                    size.height / 2f + kotlin.math.sin(angle).toFloat() * size.height * .40f)
                             }
                         }
                         points.zipWithNext().forEach { (a, b) ->
