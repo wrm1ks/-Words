@@ -553,14 +553,14 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
                             }
                         }
                         Box(Modifier.fillMaxSize().graphicsLayer(rotationZ = rotation)) {
-                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.TopCenter).offset(y = 23.dp))
-                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.CenterEnd).offset(x = (-7).dp, y = (-58).dp))
-                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.BottomEnd).offset(x = (-12).dp, y = (-28).dp))
-                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp))
-                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.BottomStart).offset(x = 12.dp, y = (-28).dp))
-                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.CenterStart).offset(x = 7.dp, y = (-58).dp))
-                            WheelPrizeLabel("1–3\nПОДСКАЗКИ", Modifier.align(Alignment.TopStart).offset(x = 14.dp, y = 31.dp))
-                            WheelPrizeLabel("1–3\nОТКРЫТИЯ", Modifier.align(Alignment.TopEnd).offset(x = (-14).dp, y = 31.dp))
+                            WheelPrizeLabel(true, Modifier.align(Alignment.TopCenter).offset(y = 23.dp))
+                            WheelPrizeLabel(false, Modifier.align(Alignment.CenterEnd).offset(x = (-7).dp, y = (-58).dp))
+                            WheelPrizeLabel(true, Modifier.align(Alignment.BottomEnd).offset(x = (-12).dp, y = (-28).dp))
+                            WheelPrizeLabel(false, Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp))
+                            WheelPrizeLabel(true, Modifier.align(Alignment.BottomStart).offset(x = 12.dp, y = (-28).dp))
+                            WheelPrizeLabel(false, Modifier.align(Alignment.CenterStart).offset(x = 7.dp, y = (-58).dp))
+                            WheelPrizeLabel(true, Modifier.align(Alignment.TopStart).offset(x = 14.dp, y = 31.dp))
+                            WheelPrizeLabel(false, Modifier.align(Alignment.TopEnd).offset(x = (-14).dp, y = 31.dp))
                         }
                     }
                     Canvas(Modifier.size(width = 34.dp, height = 38.dp)) {
@@ -628,8 +628,18 @@ fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (Stri
 }
 
 @Composable
-private fun WheelPrizeLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, color = Color.White, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center, letterSpacing = .25.sp)
+private fun WheelPrizeLabel(isHint: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        if (isHint) {
+            HintIcon(Modifier.size(17.dp))
+            Text("1–3", color = Color.White, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Black)
+            Text("ПОДСКАЗКИ", color = Color.White, fontSize = 5.sp, lineHeight = 6.sp, fontWeight = FontWeight.Black, letterSpacing = .1.sp)
+        } else {
+            Text("✦", color = Color(0xFFFFE6A1), fontSize = 15.sp, lineHeight = 15.sp, fontWeight = FontWeight.Black)
+            Text("1–3", color = Color.White, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Black)
+            Text("ОТКРЫТИЯ", color = Color.White, fontSize = 5.sp, lineHeight = 6.sp, fontWeight = FontWeight.Black, letterSpacing = .1.sp)
+        }
+    }
 }
 
 @Composable
