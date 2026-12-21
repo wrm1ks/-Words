@@ -609,6 +609,48 @@ private fun ProfileStat(symbol: String, value: String, label: String, modifier: 
 }
 
 @Composable
+private fun VictoryMedal(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val cx = size.width / 2f
+        val top = size.height * .08f
+        val ribbon = androidx.compose.ui.graphics.Path().apply {
+            moveTo(cx - size.width * .25f, top)
+            lineTo(cx - size.width * .04f, top)
+            lineTo(cx - size.width * .10f, size.height * .48f)
+            lineTo(cx - size.width * .28f, size.height * .40f)
+            close()
+        }
+        val ribbon2 = androidx.compose.ui.graphics.Path().apply {
+            moveTo(cx + size.width * .04f, top)
+            lineTo(cx + size.width * .25f, top)
+            lineTo(cx + size.width * .28f, size.height * .40f)
+            lineTo(cx + size.width * .10f, size.height * .48f)
+            close()
+        }
+        drawPath(ribbon, Color(0xFF3B8FE8))
+        drawPath(ribbon2, Color(0xFF2471D0))
+        val center = Offset(cx, size.height * .60f)
+        drawCircle(Color(0xFFB96B18), size.width * .29f, center)
+        drawCircle(Color(0xFFFFC64D), size.width * .255f, center)
+        drawCircle(Color(0xFFFFE08A), size.width * .205f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(size.width * .025f))
+        val star = androidx.compose.ui.graphics.Path().apply {
+            val r1 = size.width * .145f
+            val r2 = size.width * .065f
+            for (i in 0 until 10) {
+                val angle = -Math.PI / 2.0 + i * Math.PI / 5.0
+                val radius = if (i % 2 == 0) r1 else r2
+                val x = cx + kotlin.math.cos(angle).toFloat() * radius
+                val y = center.y + kotlin.math.sin(angle).toFloat() * radius
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        }
+        drawPath(star, Color(0xFFFF9E27))
+        drawCircle(Color.White.copy(alpha = .55f), size.width * .025f, Offset(cx - size.width * .10f, center.y - size.width * .10f))
+    }
+}
+
+@Composable
 private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
     val secret = GameEngineAdvanced.isSecretCompletionPending(game)
     val golden = game.isGoldenLevel
@@ -653,7 +695,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                             .background(Brush.radialGradient(listOf(accent.copy(.42f), accent.copy(.10f), Color.Transparent)))
                             .border(1.5.dp, accent.copy(.75f), CircleShape)
                     )
-                    Text("★", color = Gold, fontSize = 53.sp, fontWeight = FontWeight.Black)
+                    VictoryMedal(Modifier.size(76.dp))
                 }
                 Text(
                     "ПОБЕДА",
