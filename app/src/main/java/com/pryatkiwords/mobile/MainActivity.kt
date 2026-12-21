@@ -351,10 +351,21 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val rows = crossword.rows.coerceAtLeast(1)
                 val cols = crossword.cols.coerceAtLeast(1)
-                val cellSize = minOf(29.dp, maxWidth / cols, maxHeight / rows)
-                Column(Modifier.width(cellSize * cols).height(cellSize * rows), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Include every inter-cell gap in the available space calculation.
+                // Otherwise the last row/column can extend beyond the measured bounds.
+                val cellGap = 2.dp
+                val totalHorizontalGaps = cellGap * (cols - 1)
+                val totalVerticalGaps = cellGap * (rows - 1)
+                val cellWidth = ((maxWidth - totalHorizontalGaps) / cols).coerceAtLeast(1.dp)
+                val cellHeight = ((maxHeight - totalVerticalGaps) / rows).coerceAtLeast(1.dp)
+                val cellSize = minOf(29.dp, cellWidth, cellHeight)
+                Column(
+                    Modifier.width(cellSize * cols + totalHorizontalGaps)
+                        .height(cellSize * rows + totalVerticalGaps),
+                    verticalArrangement = Arrangement.spacedBy(cellGap)
+                ) {
                     repeat(rows) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(cellGap)) {
                             repeat(cols) { col ->
                                 val key = (row + crossword.minRow) to (col + crossword.minCol)
                                 val letter = crossword.cells[key]
