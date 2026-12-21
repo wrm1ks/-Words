@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -450,7 +451,6 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
     }
 }
 @Composable
-@Composable
 fun NewYearEventScreen(game:GameState,onUpdate:(GameState)->Unit,notify:(String)->Unit,onBack:()->Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp),contentPadding=PaddingValues(top=20.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         item {
@@ -475,6 +475,7 @@ fun NewYearEventScreen(game:GameState,onUpdate:(GameState)->Unit,notify:(String)
     }
 }
 
+@Composable
 fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String)->Unit, onBack:()->Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=18.dp), contentPadding=PaddingValues(top=20.dp,bottom=28.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
