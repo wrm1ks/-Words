@@ -230,7 +230,6 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                         drawPath(Path().apply{moveTo(65f,34f);lineTo(73f,19f);lineTo(80f,39f);close()},light)
                     }
                 }
-            }
             else -> {
                 drawOval(body,Offset(23f,28f),Size(54f,56f));drawOval(light,Offset(32f,54f),Size(36f,26f))
                 drawOval(body,Offset(16f,49f),Size(16f,25f));drawOval(body,Offset(68f,49f),Size(16f,25f))
