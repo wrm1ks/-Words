@@ -76,9 +76,18 @@ object GameEngineAdvanced {
         }
 
         val snapshot = state.copy(goldenWord = currentGoldenWord(catalog, state))
-        var index = (randomIndex ?: kotlin.random.Random.nextInt(catalog.levels.size))
-            .coerceIn(0, catalog.levels.lastIndex)
-        if (index == state.levelIndex && catalog.levels.size > 1) index = (index + 1) % catalog.levels.size
+        // Early-game golden challenges stay beginner-friendly: short letter sets and a small word list.
+        val easyCandidates = catalog.levels.indices.filter { candidate ->
+            val level = playableLevel(catalog.levels[candidate])
+            candidate < 15 && level.letters.size <= 6 && level.words.size <= 6 &&
+                level.words.all { it.length <= 6 }
+        }
+        val candidates = easyCandidates.ifEmpty { catalog.levels.indices.toList() }
+        var index = candidates[(randomIndex ?: kotlin.random.Random.nextInt(candidates.size))
+            .mod(candidates.size)]
+        if (index == state.levelIndex && candidates.size > 1) {
+            index = candidates.firstOrNull { it != state.levelIndex } ?: index
+        }
 
         val playable = playableLevel(catalog.levels[index])
         if (playable.words.isEmpty()) return TurnResult(state, "error", "Не удалось подготовить золотой уровень")
