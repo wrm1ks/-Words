@@ -230,11 +230,13 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                             Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
                         }
                         if (selectedPetId != null) {
-                            Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(76.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0)))), contentAlignment = Alignment.Center) { PetArtwork(selectedPetId, size = 48.dp) }
-                                if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
-                                else Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(.5f), CircleShape))
-                            }
+                            EquippedPetAvatar(
+                                petId = selectedPetId,
+                                frameId = game.selectedFrame,
+                                size = 86.dp,
+                                petSize = 48.dp,
+                                glow = true
+                            )
                         }
                     }
                     if (selectedPetId != null) {
@@ -817,6 +819,43 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
 }
 
 @Composable
+private fun EquippedPetAvatar(
+    petId: String?,
+    frameId: String,
+    size: Dp,
+    petSize: Dp,
+    glow: Boolean = false
+) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        if (petId != null) {
+            val petModifier = Modifier
+                .size(if (glow) size * .88f else size * .84f)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        if (glow) listOf(Color(0xFFFFE6A1), Color(0xFFB88CFF), Color(0xFF5142A0))
+                        else listOf(Purple, CardB)
+                    )
+                )
+                .then(if (glow) Modifier.shadow(18.dp, CircleShape) else Modifier)
+            Box(petModifier, contentAlignment = Alignment.Center) {
+                PetArtwork(petId, size = petSize)
+            }
+        } else {
+            Box(Modifier.size(size * .78f).clip(CircleShape).background(CardB), contentAlignment = Alignment.Center) {
+                Text("?", color = Lilac, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        // Draw the equipped frame last, above the pet, at the exact avatar bounds.
+        if (frameId.isNotBlank()) {
+            FrameArtwork(frameId, Modifier.matchParentSize(), size, circular = true)
+        } else {
+            Box(Modifier.matchParentSize().border(2.dp, Lilac, CircleShape))
+        }
+    }
+}
+
+@Composable
 private fun CompletionStat(icon: String, value: String, label: String, modifier: Modifier = Modifier, coin: Boolean = false) {
     Column(
         modifier
@@ -910,12 +949,12 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         item {
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                        if (game.selectedPet in game.ownedPets) Box(Modifier.size(72.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Purple, CardB))), contentAlignment = Alignment.Center) { PetArtwork(game.selectedPet, size = 60.dp) }
-                        else Box(Modifier.size(68.dp).clip(CircleShape).background(CardB), contentAlignment = Alignment.Center) { Text("?", color = Lilac, fontSize = 30.sp, fontWeight = FontWeight.Black) }
-                        if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
-                        else Box(Modifier.fillMaxSize().border(2.dp, Lilac, CircleShape))
-                    }
+                    EquippedPetAvatar(
+                        petId = game.selectedPet.takeIf { it in game.ownedPets },
+                        frameId = game.selectedFrame,
+                        size = 86.dp,
+                        petSize = 60.dp
+                    )
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         DepthText(game.playerName, fontSize = 21.sp)
                         Text("${rankName(game.playerLevel)} • уровень ${game.playerLevel}", color = Aqua, fontSize = 11.sp)
