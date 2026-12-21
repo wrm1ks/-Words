@@ -678,9 +678,9 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CompletionStat("🔤", "${game.found.size}", "СЛОВА", Modifier.weight(1f))
+                    CompletionStat("Aa", "${game.found.size}", "СЛОВА", Modifier.weight(1f))
                     CompletionStat("✦", "${game.foundBonus.size}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
-                    CompletionStat("🪙", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f))
+                    CompletionStat("◈", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f))
                 }
                 Row(
                     Modifier
@@ -720,8 +720,9 @@ private fun CompletionStat(icon: String, value: String, label: String, modifier:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text("$icon  $value", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
-        Text(label, color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+        Text(icon, color = Aqua, fontSize = 15.sp, fontWeight = FontWeight.Black)
+        DepthText(value, Modifier.fillMaxWidth(), fontSize = 19.sp, textAlign = TextAlign.Center)
+        Text(label, color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = .45.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 9.sp)
     }
 }
 
