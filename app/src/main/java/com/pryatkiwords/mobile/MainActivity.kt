@@ -633,7 +633,13 @@ private fun VictoryMedal(modifier: Modifier = Modifier) {
             for (i in 0..4) {
                 val y = h * (.48f + i * .065f)
                 val x = cx + side * w * (.31f - i * .012f)
-                drawOval(Color(0xFF56D6C1), topLeft = Offset(x - w * .065f, y - h * .025f), size = androidx.compose.ui.geometry.Size(w * .12f, h * .055f), rotation = side * (28f + i * 7f), pivot = Offset(x, y))
+                val leaf = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(x, y)
+                    quadraticTo(x + side * w * .12f, y - h * .055f, x + side * w * .13f, y)
+                    quadraticTo(x + side * w * .12f, y + h * .055f, x, y)
+                    close()
+                }
+                drawPath(leaf, Color(0xFF56D6C1))
             }
         }
         drawCircle(Color(0xFF7B3D12), w * .315f, medalCenter.copy(y = medalCenter.y + h * .012f))
