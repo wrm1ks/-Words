@@ -163,10 +163,10 @@ object GameFeatures {
             lastDailyClaim=System.currentTimeMillis(),dailyStreak=streak,totalDailyClaims=state.totalDailyClaims+1)
         return next to "Получено: +$coins монет и +$hints подсказки"
     }
-    fun spin(state: GameState, multiplier: Int = 1): Pair<GameState,String> {
+    fun spinDetailed(state: GameState, multiplier: Int = 1): RouletteOutcome {
         val spins = multiplier.coerceIn(1, 10)
         val cost = spins * 10
-        if (state.coins < cost) return state to "Для вращения нужно $cost монет"
+        if (state.coins < cost) return RouletteOutcome(state, spins, 0, 0, cost, "Для вращения нужно $cost монет")
         val j = read(state)
         var hints = 0
         var reveals = 0
@@ -174,19 +174,18 @@ object GameFeatures {
             val amount = Random.nextInt(1,4)
             if (Random.nextBoolean()) reveals += amount else hints += amount
         }
-        val next = state.copy(
-            coins = state.coins - cost,
-            hints = state.hints + hints,
-            revealHints = state.revealHints + reveals
-        )
-        // Browser counters: totalRouletteSpins counts individual spins, totalSpinsCount counts actions.
+        val next = state.copy(coins = state.coins - cost, hints = state.hints + hints, revealHints = state.revealHints + reveals)
         j.put("rouletteSpins", j.optInt("rouletteSpins") + spins)
         j.put("rouletteActions", j.optInt("rouletteActions") + 1)
         val parts = mutableListOf<String>()
         if (hints > 0) parts += "+$hints подсказки"
-        if (reveals > 0) parts += "+$reveals 🔍"
+        if (reveals > 0) parts += "+$reveals полных открытия"
         val message = "Рулетка ×$spins: " + parts.joinToString(" · ")
-        return write(next,j) to message
+        return RouletteOutcome(write(next,j), spins, hints, reveals, cost, message)
+    }
+    fun spin(state: GameState, multiplier: Int = 1): Pair<GameState,String> {
+        val result = spinDetailed(state, multiplier)
+        return result.state to result.message
     }
     fun buyWinterSnow(state: GameState): Pair<GameState,String> {
         val j=read(state)
