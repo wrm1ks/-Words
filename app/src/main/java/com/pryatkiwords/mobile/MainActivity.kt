@@ -95,7 +95,16 @@ private fun WordsApp(catalog: GameCatalog) {
         enriched = GameEngine.applyAchievementRewards(catalog, game, enriched)
         val (rewarded, rewardMessages) = GameWorlds.applyCollectionRewards(catalog, enriched)
         enriched = rewarded
-        if (rewardMessages.isNotEmpty()) toast = rewardMessages.joinToString(" · ")
+        val petLevelUps = enriched.ownedPets.mapNotNull { petId ->
+            val oldLevel = GameEngine.petLevel(game, petId)
+            val newLevel = GameEngine.petLevel(enriched, petId)
+            if (newLevel > oldLevel) catalog.pets.firstOrNull { it.id == petId }?.let { it.name to newLevel } else null
+        }
+        val notices = buildList {
+            addAll(rewardMessages)
+            petLevelUps.forEach { (name, level) -> add("🐾 $name достиг $level уровня!") }
+        }
+        if (notices.isNotEmpty()) toast = notices.joinToString(" · ")
         game = enriched
         GameStorage.save(context, enriched)
     }
@@ -166,6 +175,9 @@ private fun WordsApp(catalog: GameCatalog) {
 @Composable
 private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit, onCollection: () -> Unit, onShop: () -> Unit, onProfile: () -> Unit, onAchievements: () -> Unit, onChests: () -> Unit, onFeatures: () -> Unit, onWorlds: () -> Unit, onGolden: () -> Unit, onSecret: () -> Unit) {
     val level = catalog.levels.getOrNull(game.levelIndex)
+    val selectedPetId = game.selectedPet.takeIf { it in game.ownedPets }
+    val selectedPetLevel = selectedPetId?.let { GameEngine.petLevel(game, it) } ?: 0
+    val selectedPetXp = selectedPetId?.let { GameEngine.petXpProgress(game, it) } ?: 0
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(17.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,6 +205,13 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onPlay: () -> Unit
                             if (game.selectedFrame.isNotBlank()) FrameArtwork(game.selectedFrame, Modifier.fillMaxSize(), 86.dp, circular = true)
                             else Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(.5f), CircleShape))
                         }
+                    }
+                    if (selectedPetId != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("🐾 ПИТОМЕЦ • УРОВЕНЬ $selectedPetLevel / 10", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(if (selectedPetLevel >= 10) "МАКСИМУМ" else "$selectedPetXp / 100 XP", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                        ProgressBar(selectedPetXp / 100f, Pink)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("ОПЫТ ИГРОКА", color = Lilac, fontSize = 10.sp, fontWeight = FontWeight.Bold)
