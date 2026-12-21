@@ -147,7 +147,7 @@ object GameFeatures {
         j.put("rouletteSpins", j.optInt("rouletteSpins") + spins)
         j.put("rouletteActions", j.optInt("rouletteActions") + 1)
         val parts = mutableListOf<String>()
-        if (hints > 0) parts += "+$hints 💡"
+        if (hints > 0) parts += "+$hints подсказки"
         if (reveals > 0) parts += "+$reveals 🔍"
         val message = "Рулетка ×$spins: " + parts.joinToString(" · ")
         return write(next,j) to message
@@ -333,7 +333,7 @@ fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
 }
 
 @Composable
-fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onRoulette: () -> Unit, onBack: () -> Unit) {
+fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     var weekly by remember { mutableStateOf(false) }
     val tasks = GameFeatures.getTasks(game, weekly)
     val todayClaimed = game.lastDailyClaim > 0 && java.time.Instant.ofEpochMilli(game.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
@@ -366,42 +366,127 @@ fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (St
                 if (task.claimed || task.progress >= task.target) Text("Выполнено", color = Color(0xFF63E4E8), fontSize = 11.sp)
             }
         }
-        item {
-            FeaturePanel("РУЛЕТКА", "Отдельное окно прокруток") {
-                Button(onClick = onRoulette, modifier = Modifier.fillMaxWidth()) { Text("Открыть рулетку") }
-            }
-        }
     }
 }
 
 @Composable
 fun RouletteScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     var multiplier by remember { mutableIntStateOf(1) }
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    var spins by remember { mutableIntStateOf(0) }
+    val rotation by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = spins * 720f, animationSpec = androidx.compose.animation.core.tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "roulette_spin"
+    )
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = Color(0xFFC9B9FF), fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
+            Text("‹", color = Color(0xFFC9B9FF), fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
             Column(Modifier.weight(1f)) {
-                Text("РУЛЕТКА", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                Text("Испытай удачу и получи подсказки", color = Color(0xFFAAA6C9), fontSize = 11.sp)
+                Text("РУЛЕТКА УДАЧИ", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("Колесо наград • каждый прокрут — сюрприз", color = Color(0xFFAAA6C9), fontSize = 10.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("${game.coins}", color = Color(0xFFFFD477), fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Text("МОНЕТЫ", color = Color(0xFFAAA6C9), fontSize = 8.sp, letterSpacing = 1.sp)
             }
         }
-        Text("Монеты: ${game.coins}", color = Color(0xFFFFD477), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF24204A)).padding(horizontal = 16.dp, vertical = 10.dp))
-        FeaturePanel("ПРОКРУТКИ", "Всего вращений: ${GameFeatures.rouletteCount(game)}") {
-            Text("Одна прокрутка стоит 10 монет. Награда — подсказки или полные открытия слов.", color = Color(0xFFAAA6C9), fontSize = 11.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(1, 2, 3, 5, 10).forEach { count -> FilterChip(selected = multiplier == count, onClick = { multiplier = count }, label = { Text("×$count") }) }
-            }
-            Button(onClick = { val (next, message) = GameFeatures.spin(game, multiplier); onUpdate(next); notify(message) }, enabled = game.coins >= multiplier * 10, modifier = Modifier.fillMaxWidth()) {
-                Text("Крутить ×$multiplier · ${multiplier * 10} монет")
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF34245F), Color(0xFF171632), Color(0xFF0D2738)))).border(1.dp, Color(0xFF9A7BFF).copy(.45f), RoundedCornerShape(28.dp)).padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("ТВОЯ УДАЧА УЖЕ РЯДОМ", color = Color(0xFFC5B4FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Box(contentAlignment = Alignment.TopCenter) {
+                    Canvas(Modifier.size(236.dp)) {
+                        val pad = 9.dp.toPx()
+                        val diameter = size.minDimension - pad * 2
+                        val topLeft = Offset(pad, pad)
+                        val colors = listOf(Color(0xFF31C6C8), Color(0xFF8A65E8), Color(0xFFF3B94F), Color(0xFFE56D9A), Color(0xFF438DD8), Color(0xFF63C69A), Color(0xFFB27BEA), Color(0xFFE58C45))
+                        rotate(rotation, center) {
+                            drawCircle(Color(0xFFFFD77A), diameter / 2f + 6.dp.toPx(), center, style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
+                            colors.forEachIndexed { index, color ->
+                                drawArc(color, index * 45f, 45f, true, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter))
+                                drawArc(Color.White.copy(.24f), index * 45f, 45f, true, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                            }
+                            drawCircle(Color(0xFF17132F), diameter * .18f, center)
+                            drawCircle(Color(0xFFFFE6A1), diameter * .145f, center, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
+                            drawCircle(Color(0xFFFFC44D), diameter * .105f, center)
+                            drawCircle(Color.White.copy(.8f), diameter * .025f, Offset(center.x - diameter * .04f, center.y - diameter * .04f))
+                        }
+                    }
+                    Canvas(Modifier.size(width = 34.dp, height = 38.dp)) {
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width / 2f, size.height)
+                            lineTo(size.width * .08f, size.height * .08f)
+                            quadraticTo(size.width / 2f, -size.height * .18f, size.width * .92f, size.height * .08f)
+                            close()
+                        }
+                        drawPath(path, Brush.verticalGradient(listOf(Color(0xFFFFF0B0), Color(0xFFFF9E32))))
+                        drawPath(path, Color.White.copy(.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                    }
+                }
+                Text("ПРОКРУТОК: ${GameFeatures.rouletteCount(game)}", color = Color(0xFFAAA6C9), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeaturePanel("ПОДСКАЗКИ", "Обычные: ${game.hints}") { Text("Помогают открыть букву на поле.", color = Color(0xFFAAA6C9), fontSize = 10.sp) }
-            FeaturePanel("ОТКРЫТИЯ", "Полные: ${game.revealHints}") { Text("Открывают следующее слово.", color = Color(0xFFAAA6C9), fontSize = 10.sp) }
+        FeaturePanel("НАГРАДЫ", "Подсказки и открытия слов") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF29244D)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HintIcon(Modifier.size(32.dp))
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text("${game.hints}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        Text("Подсказки", color = Color(0xFFAAA6C9), fontSize = 9.sp)
+                    }
+                }
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF29244D)).padding(11.dp)) {
+                    Text("✦  ${game.revealHints}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Text("Полные открытия", color = Color(0xFFAAA6C9), fontSize = 9.sp)
+                }
+            }
+            Text("Одна прокрутка стоит 10 монет. Выбери количество и нажми кнопку.", color = Color(0xFFAAA6C9), fontSize = 10.sp)
+        }
+        FeaturePanel("СКОЛЬКО КРУТИМ?", "Цена: ${multiplier * 10} монет") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf(1, 2, 3, 5, 10).forEach { count ->
+                    FilterChip(selected = multiplier == count, onClick = { multiplier = count }, label = { Text("×$count") })
+                }
+            }
+            Button(onClick = {
+                val (next, message) = GameFeatures.spin(game, multiplier)
+                onUpdate(next)
+                spins += multiplier
+                notify(message)
+            }, enabled = game.coins >= multiplier * 10, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8756D8))) {
+                Text("КРУТИТЬ ×$multiplier  •  ${multiplier * 10} МОНЕТ", fontWeight = FontWeight.Black)
+            }
         }
     }
 }
+
+@Composable
+fun HintIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val c = Offset(w / 2f, h * .39f)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF7B5), Color(0xFFFFC34D), Color(0xFFFF8B35)), center = c, radius = w * .48f), w * .27f, c)
+        drawCircle(Color.White.copy(.65f), w * .075f, Offset(c.x - w * .09f, c.y - h * .10f))
+        val bulb = androidx.compose.ui.graphics.Path().apply {
+            moveTo(c.x - w * .19f, c.y + h * .03f)
+            quadraticTo(c.x - w * .17f, c.y + h * .25f, c.x - w * .08f, c.y + h * .31f)
+            lineTo(c.x - w * .07f, c.y + h * .40f)
+            lineTo(c.x + w * .07f, c.y + h * .40f)
+            lineTo(c.x + w * .08f, c.y + h * .31f)
+            quadraticTo(c.x + w * .17f, c.y + h * .25f, c.x + w * .19f, c.y + h * .03f)
+            close()
+        }
+        drawPath(bulb, Brush.verticalGradient(listOf(Color(0xFFFFF8C7), Color(0xFFFFC45B))))
+        drawRoundRect(Color(0xFF8E4B26), Offset(c.x - w * .085f, c.y + h * .34f), androidx.compose.ui.geometry.Size(w * .17f, h * .10f), androidx.compose.ui.geometry.CornerRadius(w * .035f))
+        drawRoundRect(Color(0xFFFFD978), Offset(c.x - w * .075f, c.y + h * .44f), androidx.compose.ui.geometry.Size(w * .15f, h * .065f), androidx.compose.ui.geometry.CornerRadius(w * .025f))
+        for (i in 0..7) {
+            val angle = i * Math.PI / 4.0
+            val inner = w * .34f
+            val outer = w * .44f
+            drawLine(Color(0xFFFFE99A), Offset(c.x + kotlin.math.cos(angle).toFloat() * inner, c.y + kotlin.math.sin(angle).toFloat() * inner), Offset(c.x + kotlin.math.cos(angle).toFloat() * outer, c.y + kotlin.math.sin(angle).toFloat() * outer), w * .035f)
+        }
+    }
+}
+
 @Composable
 private fun FeaturePanel(title:String,subtitle:String,content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF24204A),Color(0xFF17162F))),RoundedCornerShape(20.dp)).border(1.dp,Color.White.copy(.08f),RoundedCornerShape(20.dp)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
