@@ -926,7 +926,7 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
 
 
 private fun titleColor(id: String): Color = when (id) {
-    "starter" -> Color(0xFF72DDA5)
+    "starter" -> Color.White
     "collector" -> Color(0xFF55B9FF)
     "master" -> Color(0xFFB88CFF)
     "streak7" -> Color(0xFFFF914D)
