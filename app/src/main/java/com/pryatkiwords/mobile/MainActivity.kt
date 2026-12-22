@@ -248,10 +248,10 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         ProgressBar(selectedPetXp / 100f, Pink)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("ОПЫТ ИГРОКА", color = Lilac, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("${game.levelXp} / 100 XP", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("ОПЫТ ДО СЛЕДУЮЩЕГО УРОВНЯ", color = Lilac, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${game.levelXp} / ${game.levelXpRequired} XP", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
-                    ProgressBar(game.levelXp / 100f, Aqua)
+                    ProgressBar(game.levelXp.toFloat() / game.levelXpRequired.coerceAtLeast(1), Aqua)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MiniStat("🏆", "${game.totalLevels}", "УРОВНЕЙ", Modifier.weight(1f))
                         MiniStat("🔤", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
@@ -924,6 +924,62 @@ private fun ShopScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     }
 }
 
+
+private fun titleColor(id: String): Color = when (id) {
+    "starter" -> Color(0xFF72DDA5)
+    "collector" -> Color(0xFF55B9FF)
+    "master" -> Color(0xFFB88CFF)
+    "streak7" -> Color(0xFFFF914D)
+    "bonus100" -> Color(0xFFFFD166)
+    "gold10" -> Color(0xFFFFC43D)
+    "spin25" -> Color(0xFFFF70C8)
+    "title_birthday" -> Color(0xFFFF8FB8)
+    "title_star" -> Color(0xFFFFD77A)
+    else -> Lilac
+}
+
+@Composable
+private fun TitleEmblem(id: String, tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val c = Offset(w / 2f, h / 2f)
+        val r = size.minDimension * .39f
+        drawCircle(tint.copy(alpha = .16f), r * 1.45f, c)
+        drawCircle(tint, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension * .075f))
+        when (id) {
+            "starter" -> {
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y+r*.8f); quadraticTo(c.x-r*1.1f,c.y-r*.1f,c.x-r*.25f,c.y-r*.85f); quadraticTo(c.x+r*.15f,c.y-r*.3f,c.x+r*.9f,c.y-r*.25f); quadraticTo(c.x+r*.55f,c.y+r*.65f,c.x,c.y+r*.8f); close() }
+                drawPath(p,tint); drawLine(Color.White,c,Offset(c.x+r*.28f,c.y-r*.35f),size.minDimension*.045f)
+            }
+            "collector" -> {
+                repeat(3) { n -> val x=c.x-r*.48f+n*r*.45f; drawRoundRect(tint,Offset(x-r*.16f,c.y-r*.58f+n*r*.12f),androidx.compose.ui.geometry.Size(r*.42f,r*1.05f),androidx.compose.ui.geometry.CornerRadius(r*.08f)); drawLine(Color.White,Offset(x-r*.08f,c.y-r*.2f),Offset(x+r*.12f,c.y-r*.2f),size.minDimension*.035f) }
+            }
+            "master" -> {
+                val p=androidx.compose.ui.graphics.Path().apply { moveTo(c.x-r,c.y+r*.45f); lineTo(c.x-r*.8f,c.y-r*.65f); lineTo(c.x-r*.2f,c.y-r*.12f); lineTo(c.x,c.y-r); lineTo(c.x+r*.25f,c.y-r*.12f); lineTo(c.x+r*.8f,c.y-r*.65f); lineTo(c.x+r,c.y+r*.45f); close() }; drawPath(p,tint); drawLine(Color.White,Offset(c.x-r*.7f,c.y+r*.55f),Offset(c.x+r*.7f,c.y+r*.55f),size.minDimension*.08f)
+            }
+            "streak7" -> {
+                val p=androidx.compose.ui.graphics.Path().apply { moveTo(c.x,c.y+r); cubicTo(c.x-r*1.25f,c.y+r*.05f,c.x-r*.25f,c.y-r*.45f,c.x-r*.05f,c.y-r); cubicTo(c.x+r*.95f,c.y-r*.35f,c.x+r*1.15f,c.y+r*.15f,c.x,c.y+r); close() }; drawPath(p,tint); drawCircle(Color.White,r*.18f,Offset(c.x,c.y+r*.18f))
+            }
+            "bonus100" -> {
+                val p=androidx.compose.ui.graphics.Path(); for(i in 0 until 10){val a=(-Math.PI/2+i*Math.PI/5).toFloat();val rr=if(i%2==0)r*.95f else r*.42f;val x=c.x+kotlin.math.cos(a)*rr;val y=c.y+kotlin.math.sin(a)*rr;if(i==0)p.moveTo(x,y)else p.lineTo(x,y)};p.close();drawPath(p,tint);drawCircle(Color.White,r*.12f,c)
+            }
+            "gold10" -> {
+                drawCircle(tint,r*.62f,c); drawCircle(Color.White.copy(.8f),r*.4f,c,style=androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension*.05f)); drawLine(tint,Offset(c.x-r*.35f,c.y+r*.75f),Offset(c.x-r*.55f,c.y+r*1.15f),size.minDimension*.13f);drawLine(tint,Offset(c.x+r*.35f,c.y+r*.75f),Offset(c.x+r*.55f,c.y+r*1.15f),size.minDimension*.13f)
+            }
+            "spin25" -> {
+                drawCircle(tint,r*.82f,c,style=androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension*.12f)); repeat(8){i->val a=i*Math.PI/4;drawLine(tint,Offset(c.x+kotlin.math.cos(a).toFloat()*r*.35f,c.y+kotlin.math.sin(a).toFloat()*r*.35f),Offset(c.x+kotlin.math.cos(a).toFloat()*r*.7f,c.y+kotlin.math.sin(a).toFloat()*r*.7f),size.minDimension*.08f)};drawCircle(Color.White,r*.18f,c)
+            }
+            "title_birthday" -> {
+                drawCircle(tint,r*.52f,Offset(c.x,c.y+r*.08f)); drawLine(tint,Offset(c.x,c.y-r*.42f),Offset(c.x-r*.18f,c.y-r*.95f),size.minDimension*.04f); drawLine(tint,Offset(c.x-r*.18f,c.y-r*.95f),Offset(c.x+r*.18f,c.y-r*.95f),size.minDimension*.04f); drawCircle(Color.White,r*.13f,Offset(c.x-r*.16f,c.y-r*.05f))
+            }
+            else -> {
+                val p=androidx.compose.ui.graphics.Path().apply { moveTo(c.x,c.y-r); lineTo(c.x+r*.25f,c.y-r*.2f); lineTo(c.x+r,c.y); lineTo(c.x+r*.25f,c.y+r*.2f); lineTo(c.x,c.y+r); lineTo(c.x-r*.25f,c.y+r*.2f); lineTo(c.x-r,c.y); lineTo(c.x-r*.25f,c.y-r*.2f); close() }; drawPath(p,tint); drawLine(Color.White,Offset(c.x-r*.5f,c.y),Offset(c.x+r*.5f,c.y),size.minDimension*.05f)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit, onUpdate: (GameState) -> Unit) {
     var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
@@ -958,7 +1014,8 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                     )
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         DepthText(game.playerName, fontSize = 21.sp)
-                        Text("${rankName(game.playerLevel)} • уровень ${game.playerLevel}", color = Aqua, fontSize = 11.sp)
+                        Text("${rankName(game.playerLevel)}", color = titleColor(GameFeatures.selectedTitle(game)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Уровень игрока ${game.playerLevel}  •  ${game.xp} XP всего", color = TextMuted, fontSize = 10.sp)
                         Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
                     }
                 }
@@ -977,9 +1034,11 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
             GlassCard {
                 Text("Выбери отображаемое звание", color = TextMuted, fontSize = 11.sp)
                 GameFeatures.titles(game).forEach { (id, name) ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) }.padding(vertical = 7.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        RadioButton(selected = selectedTitle == id, onClick = { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) })
+                    val tint = titleColor(id)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(tint.copy(alpha = .07f)).border(1.dp, tint.copy(alpha = .25f), RoundedCornerShape(13.dp)).clickable { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) }.padding(vertical = 9.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TitleEmblem(id, tint, Modifier.size(34.dp))
+                        Text(name.substringAfter(' '), color = tint, modifier = Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        RadioButton(selected = selectedTitle == id, onClick = { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) }, colors = RadioButtonDefaults.colors(selectedColor = tint))
                     }
                 }
             }
@@ -1123,6 +1182,9 @@ private fun AdminPanelDialog(catalog: GameCatalog, game: GameState, onUpdate: (G
                 }
                 item {
                     Button(onClick = { onUpdate(game.copy(achievements=game.achievements+catalog.achievements.map { it.id })) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8A642D))) { Text("🏆 Открыть все достижения") }
+                }
+                item {
+                    Button(onClick = { onUpdate(GameFeatures.grantAllTitles(game)) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8A4F9D))) { Text("🏅 Выдать ВСЕ титулы") }
                 }
                 item {
                     Button(onClick = {
