@@ -59,7 +59,7 @@ class MainActivity : Activity() {
             showPlay()
         }
         findViewById<Button>(R.id.profileButton).setOnClickListener {
-            Toast.makeText(this, "Профиль и расширенные разделы пока переносятся", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, LegacyComposeActivity::class.java))
         }
         findViewById<Button>(R.id.legacyButton).setOnClickListener {
             startActivity(Intent(this, LegacyComposeActivity::class.java))
