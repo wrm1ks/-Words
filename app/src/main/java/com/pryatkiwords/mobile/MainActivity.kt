@@ -52,15 +52,16 @@ import kotlinx.coroutines.launch
 
 private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, NEW_YEAR_EVENT, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
 
-private val Void = Color(0xFF080714)
-private val Deep = Color(0xFF111027)
-private val CardA = Color(0xFF1A1836)
-private val CardB = Color(0xFF24204A)
-private val Purple = Color(0xFF9A7BFF)
-private val Lilac = Color(0xFFC9B9FF)
-private val Aqua = Color(0xFF63E4E8)
+private var girlyThemeActive = false
+private val Void: Color get() = if (girlyThemeActive) Color(0xFF1A0914) else Color(0xFF080714)
+private val Deep: Color get() = if (girlyThemeActive) Color(0xFF2A1020) else Color(0xFF111027)
+private val CardA: Color get() = if (girlyThemeActive) Color(0xFF3B1A2D) else Color(0xFF1A1836)
+private val CardB: Color get() = if (girlyThemeActive) Color(0xFF54233F) else Color(0xFF24204A)
+private val Purple: Color get() = if (girlyThemeActive) Color(0xFFFF5B9B) else Color(0xFF9A7BFF)
+private val Lilac: Color get() = if (girlyThemeActive) Color(0xFFFFB6D0) else Color(0xFFC9B9FF)
+private val Aqua: Color get() = if (girlyThemeActive) Color(0xFFFFDCE9) else Color(0xFF63E4E8)
 private val Gold = Color(0xFFFFD477)
-private val TextMuted = Color(0xFFAAA6C9)
+private val TextMuted: Color get() = if (girlyThemeActive) Color(0xFFD9A9BC) else Color(0xFFAAA6C9)
 private val Pink = Color(0xFFFF83C5)
 
 class MainActivity : ComponentActivity() {
@@ -125,6 +126,7 @@ private fun WordsApp(catalog: GameCatalog) {
     }
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
     val girly = GameFeatures.girlyEnabled(game)
+    girlyThemeActive = girly
     val appPrimary = if (girly) Color(0xFFFF6FA5) else Purple
     val appSecondary = if (girly) Color(0xFFFFA8C8) else Aqua
     val appBackground = if (girly) listOf(Color(0xFF35152B), Color(0xFF170A18), Color(0xFF260F25)) else listOf(Color(0xFF17143B), Void, Color(0xFF091D2A))
@@ -228,7 +230,6 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         Column(Modifier.weight(1f)) {
                             Text("ТВОЯ ВСЕЛЕННАЯ СЛОВ", color = Lilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                             Text("Уровень ${game.levelIndex + 1}", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black)
-                            Text("Ранг: ${rankName(game.playerLevel)}", color = Color.White.copy(.78f), fontSize = 12.sp)
                         }
                         if (selectedPetId != null) {
                             EquippedPetAvatar(
@@ -718,7 +719,9 @@ private fun VictoryMedal(modifier: Modifier = Modifier) {
 private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
     val secret = GameEngineAdvanced.isSecretCompletionPending(game)
     val golden = game.isGoldenLevel
-    val accent = when {
+    val candyReward = GameFeatures.lastLevelCandyReward(game)
+    val girly = GameFeatures.girlyEnabled(game)
+    val accent = if (girly) Color(0xFFFF8DBB) else when {
         secret -> Color(0xFF9B80FF)
         golden -> Gold
         else -> Aqua
@@ -744,7 +747,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                 .clip(RoundedCornerShape(30.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF30265F), Color(0xFF1B193D), Color(0xFF101A32))
+                        if (girly) listOf(Color(0xFF642A4A), Color(0xFF3B1A31), Color(0xFF241222)) else listOf(Color(0xFF30265F), Color(0xFF1B193D), Color(0xFF101A32))
                     )
                 )
                 .border(1.dp, accent.copy(alpha = .55f), RoundedCornerShape(30.dp))
@@ -793,6 +796,21 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                     CompletionStat("", "${game.coins}", "МОНЕТЫ", Modifier.weight(1f), coin = true)
                 }
                 Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(if (girly) Color(0xFF71304F).copy(.75f) else Color(0xFF183D4C).copy(.72f))
+                        .border(1.dp, if (girly) Color(0xFFFFA9C9).copy(.65f) else Color(0xFF63E4E8).copy(.35f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    NewYearCandyIcon(Modifier.size(27.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("ЛЕДЕНЦЫ ЗА УРОВЕНЬ", color = if (girly) Color(0xFFFFC5D9) else Color(0xFFBDEBFF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
+                        Text("Получено за прохождение", color = TextMuted, fontSize = 9.sp)
+                    }
+                    Text("+$candyReward", color = if (girly) Color(0xFFFFA6C6) else Color(0xFFFFE7A8), fontSize = 21.sp, fontWeight = FontWeight.Black)
+                }
+                Row(
                     Modifier
                         .fillMaxWidth()
                         .height(58.dp)
@@ -800,7 +818,7 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
                         .clip(RoundedCornerShape(19.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF40C9C6), Color(0xFF7662E8), Color(0xFFB05CD6))
+                                if (girly) listOf(Color(0xFFFF78AA), Color(0xFFDB5596), Color(0xFFB84C8B)) else listOf(Color(0xFF40C9C6), Color(0xFF7662E8), Color(0xFFB05CD6))
                             )
                         )
                         .border(1.dp, Color.White.copy(.28f), RoundedCornerShape(19.dp))
@@ -987,6 +1005,8 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
     var showAdminLogin by remember { mutableStateOf(false) }
     var adminUnlocked by remember { mutableStateOf(false) }
     var adminPassword by remember { mutableStateOf("") }
+    var showNameDialog by remember { mutableStateOf(false) }
+    var nicknameDraft by remember(game.playerName) { mutableStateOf(game.playerName) }
     DisposableEffect(Unit) {
         onDispose {
             adminUnlocked = false
@@ -1014,6 +1034,10 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                     )
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         DepthText(game.playerName, fontSize = 21.sp)
+                        TextButton(
+                            onClick = { nicknameDraft = game.playerName; showNameDialog = true },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
+                        ) { Text("Изменить ник", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         val activeTitleId = GameFeatures.selectedTitle(game)
                         val activeTitleName = GameFeatures.titles(game).firstOrNull { it.first == activeTitleId }?.second?.substringAfter(' ') ?: "Новичок"
                         val activeTitleColor = titleColor(activeTitleId)
@@ -1028,8 +1052,8 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                             TitleEmblem(activeTitleId, activeTitleColor, Modifier.size(19.dp))
                             Text(activeTitleName, color = activeTitleColor, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                         }
-                        Text("Уровень игрока ${game.playerLevel}", color = TextMuted, fontSize = 10.sp)
-                        Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
+                        Text("Уровень игрока: ${game.playerLevel}", color = TextMuted, fontSize = 10.sp)
+                        Text("Уровень игры: ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -1123,6 +1147,34 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         item { Text("Импорт не удаляет исходное сохранение в браузере.", color = TextMuted, fontSize = 10.sp) }
     }
 
+    if (showNameDialog) {
+        AlertDialog(
+            onDismissRequest = { showNameDialog = false },
+            containerColor = CardA,
+            title = { Text("Изменить ник", color = Color.White, fontWeight = FontWeight.Black) },
+            text = {
+                OutlinedTextField(
+                    value = nicknameDraft,
+                    onValueChange = { nicknameDraft = it.take(18) },
+                    singleLine = true,
+                    label = { Text("Новый ник") },
+                    supportingText = { Text("От 1 до 18 символов") }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = nicknameDraft.trim().isNotEmpty(),
+                    onClick = {
+                        onUpdate(game.copy(playerName = nicknameDraft.trim()))
+                        showNameDialog = false
+                    }
+                ) { Text("Сохранить", color = Purple) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNameDialog = false }) { Text("Отмена", color = TextMuted) }
+            }
+        )
+    }
     if (showAdminLogin) {
         Dialog(onDismissRequest = { showAdminLogin = false; adminPassword = "" }) {
             GlassCard {
@@ -1723,4 +1775,3 @@ private fun WinterShopTile(click: () -> Unit) {
         Text(icon, fontSize = 23.sp); Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text(desc, color = TextMuted, fontSize = 10.sp) }; Text("›", color = Purple, fontSize = 24.sp)
     }
 }
-private fun rankName(level: Int) = when { level >= 51 -> "Легенда"; level >= 36 -> "Архивариус"; level >= 21 -> "Эрудит"; level >= 11 -> "Словесный мастер"; level >= 6 -> "Искатель"; else -> "Новичок" }

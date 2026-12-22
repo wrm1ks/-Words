@@ -177,7 +177,7 @@ object GameEngineAdvanced {
                 levelCompleted = true,
                 combo = 0
             )
-            return TurnResult(next, "secret_complete", "🌀 Секретное испытание пройдено! Секретный сундук ждёт тебя.")
+            return TurnResult(GameFeatures.setLastLevelCandyReward(next, 0), "secret_complete", "🌀 Секретное испытание пройдено! Секретный сундук ждёт тебя.")
         }
 
         if (state.isGoldenLevel) {
@@ -194,6 +194,7 @@ object GameEngineAdvanced {
                 achievements = if (!state.hintsUsedThisLevel) state.achievements + "no_hints" else state.achievements
             )
             next = GameEngine.applyAchievementRewards(catalog, state, next)
+            next = GameFeatures.setLastLevelCandyReward(next, 0)
             return TurnResult(next, "golden_complete", "🏆 Золотой уровень пройден! +$reward монет", reward)
         }
 
@@ -231,6 +232,7 @@ object GameEngineAdvanced {
             } else state.pendingChests,
             achievements = if (!state.hintsUsedThisLevel) state.achievements + "no_hints" else state.achievements
         )
+        next = GameFeatures.setLastLevelCandyReward(next, candyReward)
         if (candyReward > 0) next = GameFeatures.addNewYearCandies(next, candyReward)
         next = GameEngine.applyAchievementRewards(catalog, state, next)
         val cosmeticMessage = buildList {

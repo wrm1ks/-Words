@@ -206,6 +206,13 @@ object GameFeatures {
         if(amount<=0)return state
         val j=read(state);j.put("newYearCandies",newYearCandies(state)+amount);return write(state,j)
     }
+    fun lastLevelCandyReward(state: GameState): Int =
+        read(state).optInt("lastLevelCandyReward", 0).coerceAtLeast(0)
+    fun setLastLevelCandyReward(state: GameState, amount: Int): GameState {
+        val j = read(state)
+        j.put("lastLevelCandyReward", amount.coerceAtLeast(0))
+        return write(state, j)
+    }
     fun openNewYearChest(state:GameState):Pair<GameState,List<RewardDisplay>> {
         val current=newYearCandies(state)
         if(current<30)return state to listOf(RewardDisplay("Нужно 30","Не хватает ${30-current} леденцов","empty"))
@@ -575,7 +582,7 @@ private fun OddsLine(label:String, chance:String) {
     }
 }
 @Composable
-private fun NewYearCandyIcon(modifier:Modifier=Modifier) {
+fun NewYearCandyIcon(modifier:Modifier=Modifier) {
     Canvas(modifier) {
         val w=size.width; val h=size.height; val cx=w*.5f; val cy=h*.38f; val r=size.minDimension*.27f
         drawLine(Color(0xFFFFF0D5),Offset(cx+r*.1f,cy+r*.55f),Offset(cx+r*.38f,h*.96f),size.minDimension*.10f)
