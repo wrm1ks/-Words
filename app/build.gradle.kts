@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.pryatkiwords.mobile"
-        minSdk = 23
+        minSdk = 33
         targetSdk = 35
         versionCode = buildNumber
         versionName = "0.0.$buildNumber"
