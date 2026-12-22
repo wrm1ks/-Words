@@ -7,23 +7,23 @@ data class AdventureWorld(
 
 object GameWorlds {
     val all = listOf(
-        AdventureWorld("forest","Изумрудный лес","🌲","Тропы и шёпот деревьев",1,15,0xFF62D6A8),
-        AdventureWorld("ice","Ледяные вершины","❄️","Загадки среди кристаллов",16,30,0xFF7CCFFF),
-        AdventureWorld("desert","Золотая пустыня","🏜️","Тайны затерянных городов",31,45,0xFFFFC66E),
-        AdventureWorld("ocean","Подводный мир","🐠","Морские глубины",46,60,0xFF63C9F2),
-        AdventureWorld("cloud","Небесные острова","☁️","Парящие острова",61,75,0xFFC4A5FF),
-        AdventureWorld("space","Космическая одиссея","🚀","Звёзды и неизвестность",76,90,0xFFE6A1FF),
-        AdventureWorld("crystal","Кристальные пещеры","💎","Светящиеся лабиринты",91,105,0xFFFF91DD),
-        AdventureWorld("volcano","Огненные земли","🌋","Вулканические загадки",106,120,0xFFFF9A74),
-        AdventureWorld("magic","Королевство магии","🪄","Чары и древние секреты",121,135,0xFFA99BFF),
-        AdventureWorld("legend","Долина легенд","🏰","Последний путь искателя",136,151,0xFFF6D27B),
-        AdventureWorld("mystic","Таинственные земли","🗿","Забытые загадки и древние тайны",152,166,0xFFC6A4FF),
-        AdventureWorld("ancient","Древние руины","🏛️","Следы исчезнувших цивилизаций",167,181,0xFFE0BD83),
-        AdventureWorld("dream","Мир фантазий","🦋","Необычные открытия и сказочные места",182,196,0xFFF4A8D4),
-        AdventureWorld("north","Северные просторы","🧊","Последние испытания прежнего пути",197,201,0xFF8FDcff),
-        AdventureWorld("horizon","За горизонтом","🧭","Новые открытия и неизведанные земли",202,226,0xFF8BD7FF),
-        AdventureWorld("starlight","Свет звёзд","🌠","Созвездия и новые спутники",227,233,0xFFF5B8FF),
-        AdventureWorld("echo","Долина эха","🔮","Звуки прошлого и тайные тропы",234,241,0xFF9BE8FF)
+        AdventureWorld("forest","Изумрудный лес","🌲","Тропы и шёпот деревьев",1,15,0xFF62D6A8.toInt()),
+        AdventureWorld("ice","Ледяные вершины","❄️","Загадки среди кристаллов",16,30,0xFF7CCFFF.toInt()),
+        AdventureWorld("desert","Золотая пустыня","🏜️","Тайны затерянных городов",31,45,0xFFFFC66E.toInt()),
+        AdventureWorld("ocean","Подводный мир","🐠","Морские глубины",46,60,0xFF63C9F2.toInt()),
+        AdventureWorld("cloud","Небесные острова","☁️","Парящие острова",61,75,0xFFC4A5FF.toInt()),
+        AdventureWorld("space","Космическая одиссея","🚀","Звёзды и неизвестность",76,90,0xFFE6A1FF.toInt()),
+        AdventureWorld("crystal","Кристальные пещеры","💎","Светящиеся лабиринты",91,105,0xFFFF91DD.toInt()),
+        AdventureWorld("volcano","Огненные земли","🌋","Вулканические загадки",106,120,0xFFFF9A74.toInt()),
+        AdventureWorld("magic","Королевство магии","🪄","Чары и древние секреты",121,135,0xFFA99BFF.toInt()),
+        AdventureWorld("legend","Долина легенд","🏰","Последний путь искателя",136,151,0xFFF6D27B.toInt()),
+        AdventureWorld("mystic","Таинственные земли","🗿","Забытые загадки и древние тайны",152,166,0xFFC6A4FF.toInt()),
+        AdventureWorld("ancient","Древние руины","🏛️","Следы исчезнувших цивилизаций",167,181,0xFFE0BD83.toInt()),
+        AdventureWorld("dream","Мир фантазий","🦋","Необычные открытия и сказочные места",182,196,0xFFF4A8D4.toInt()),
+        AdventureWorld("north","Северные просторы","🧊","Последние испытания прежнего пути",197,201,0xFF8FDcff.toInt()),
+        AdventureWorld("horizon","За горизонтом","🧭","Новые открытия и неизведанные земли",202,226,0xFF8BD7FF.toInt()),
+        AdventureWorld("starlight","Свет звёзд","🌠","Созвездия и новые спутники",227,233,0xFFF5B8FF.toInt()),
+        AdventureWorld("echo","Долина эха","🔮","Звуки прошлого и тайные тропы",234,241,0xFF9BE8FF.toInt())
     )
 
     fun completedInWorld(state: GameState, world: AdventureWorld): Int =
