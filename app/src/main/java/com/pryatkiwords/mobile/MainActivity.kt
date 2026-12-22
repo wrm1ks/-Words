@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, NEW_YEAR_EVENT, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
 
 private var girlyThemeActive = false
+private var garlandThemeActive = false
 private val Void: Color get() = if (girlyThemeActive) Color(0xFF1A0914) else Color(0xFF080714)
 private val Deep: Color get() = if (girlyThemeActive) Color(0xFF2A1020) else Color(0xFF111027)
 private val CardA: Color get() = if (girlyThemeActive) Color(0xFF3B1A2D) else Color(0xFF1A1836)
@@ -127,6 +128,7 @@ private fun WordsApp(catalog: GameCatalog) {
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
     val girly = GameFeatures.girlyEnabled(game)
     girlyThemeActive = girly
+    garlandThemeActive = GameFeatures.garlandThemeEnabled(game)
     val appPrimary = if (girly) Color(0xFFFF6FA5) else Purple
     val appSecondary = if (girly) Color(0xFFFFA8C8) else Aqua
     val appBackground = if (girly) listOf(Color(0xFF35152B), Color(0xFF170A18), Color(0xFF260F25)) else listOf(Color(0xFF17143B), Void, Color(0xFF091D2A))
@@ -1055,16 +1057,9 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
     }
     val selectedThemes = GameFeatures.selectedEventItems(game)
     fun chooseTitle(id: String) {
-        if (id == "snowmaiden" && !GameFeatures.ownsSnowMaidenTitle(game)) {
-            val purchased = GameFeatures.buySnowMaidenTitle(game)
-            if (GameFeatures.ownsSnowMaidenTitle(purchased)) {
-                selectedTitle = id
-                onUpdate(GameFeatures.selectTitle(purchased, id))
-            }
-        } else {
-            selectedTitle = id
-            onUpdate(GameFeatures.selectTitle(game, id))
-        }
+        if (id == "snowmaiden" && !GameFeatures.ownsSnowMaidenTitle(game)) return
+        selectedTitle = id
+        onUpdate(GameFeatures.selectTitle(game, id))
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack) }
@@ -1152,7 +1147,7 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                     val tint = titleColor(id)
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(tint.copy(alpha = .07f)).border(1.dp, tint.copy(alpha = .25f), RoundedCornerShape(13.dp)).clickable { chooseTitle(id) }.padding(vertical = 9.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TitleEmblem(id, tint, Modifier.size(34.dp))
-                        Text(if (id == "snowmaiden" && !GameFeatures.ownsSnowMaidenTitle(game)) "Снегурочка · 150 леденцов" else name.substringAfter(' '), color = tint, modifier = Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(name.substringAfter(' '), color = tint, modifier = Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         RadioButton(selected = selectedTitle == id, onClick = { chooseTitle(id) }, colors = RadioButtonDefaults.colors(selectedColor = tint))
                     }
                 }
@@ -1549,6 +1544,7 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
 }
 @Composable private fun NavButton(icon: String, label: String, active: Boolean, click: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = click).padding(horizontal = 14.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (garlandThemeActive) GarlandDots(Modifier.width(44.dp).height(8.dp))
         Text(icon, color = if (active) Aqua else TextMuted, fontSize = 19.sp)
         Text(label, color = if (active) Color.White else TextMuted, fontSize = 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
     }
@@ -1559,9 +1555,28 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Text(subtitle, color = TextMuted, fontSize = 10.sp)
+            if (garlandThemeActive) GarlandDots(Modifier.fillMaxWidth().height(8.dp))
         }
     }
 }
+@Composable
+fun GarlandDots(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val y = size.height * .52f
+        val start = size.width * .04f
+        val end = size.width * .96f
+        drawLine(Color(0xFFB6A16B).copy(alpha = .85f), Offset(start, y), Offset(end, y), size.height * .10f)
+        val bulbs = listOf(Color(0xFFFF5B62), Color(0xFFFFD166), Color(0xFF62D69B), Color(0xFF65C8FF), Color(0xFFC28BFF))
+        val count = (size.width / 11.dp.toPx()).toInt().coerceIn(3, 18)
+        repeat(count) { index ->
+            val x = start + (end - start) * index / (count - 1).coerceAtLeast(1)
+            val radius = (size.height * .34f).coerceAtLeast(1.4.dp.toPx())
+            drawCircle(Color.White.copy(alpha = .16f), radius * 1.8f, Offset(x, y + radius * .12f))
+            drawCircle(bulbs[index % bulbs.size], radius, Offset(x, y + radius * .12f))
+        }
+    }
+}
+
 @Composable private fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CardA, Color(0xFF15142D)))).border(1.dp, Color.White.copy(.075f), RoundedCornerShape(22.dp)).padding(15.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(11.dp), content = content)
 }
@@ -1815,6 +1830,7 @@ private fun WinterShopTile(click: () -> Unit) {
 }
 @Composable private fun CompactFeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
     Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.2f), RoundedCornerShape(22.dp)).clickable(onClick = click).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        if (garlandThemeActive) GarlandDots(Modifier.fillMaxWidth().height(8.dp))
         FeatureArtwork(icon, Modifier.size(38.dp))
         Spacer(Modifier.height(7.dp))
         Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1824,11 +1840,13 @@ private fun WinterShopTile(click: () -> Unit) {
 }
 @Composable private fun FeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.18f), RoundedCornerShape(20.dp)).clickable(onClick = click).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        if (garlandThemeActive) GarlandDots(Modifier.fillMaxWidth().height(8.dp))
         Text(icon, fontSize = 25.sp); Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold); Text(sub, color = TextMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 @Composable private fun SmallAction(icon: String, label: String, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.06f)).clickable(onClick = click).padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (garlandThemeActive) GarlandDots(Modifier.width(54.dp).height(7.dp))
         Text(icon, color = Lilac, fontSize = 17.sp); Text(label, color = TextMuted, fontSize = 9.sp)
     }
 }

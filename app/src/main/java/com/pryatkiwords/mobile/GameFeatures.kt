@@ -291,7 +291,7 @@ object GameFeatures {
             "title_star" to "🎁 Подарочная легенда",
             "snowmaiden" to "❄️ Снегурочка"
         )
-        return all.filter { (id,_) -> id == "snowmaiden" || id in granted || when(id) {
+        return all.filter { (id,_) -> id in granted || when(id) {
             "starter" -> state.totalWords>=1
             "collector" -> state.bookFoundWords.size>=50
             "master" -> state.totalLevels>=25
@@ -331,6 +331,19 @@ object GameFeatures {
         j.put("ownedTitles", JSONArray(ids))
         return write(state, j)
     }
+    fun buyGarlandTheme(state: GameState): Pair<GameState, String> {
+        val j = read(state)
+        if (j.optBoolean("garlandThemeOwned")) return state to "Гирлянды уже куплены"
+        val candies = newYearCandies(state)
+        if (candies < 30) return state to "Не хватает ${30 - candies} леденцов"
+        j.put("newYearCandies", candies - 30)
+        j.put("garlandThemeOwned", true)
+        j.put("garlandThemeEnabled", true)
+        return write(state, j) to "Новогодние гирлянды куплены и включены!"
+    }
+    fun garlandThemeOwned(state: GameState): Boolean = read(state).optBoolean("garlandThemeOwned")
+    fun garlandThemeEnabled(state: GameState): Boolean =
+        garlandThemeOwned(state) && read(state).optBoolean("garlandThemeEnabled", true)
     fun selectTitle(state: GameState,id:String):GameState {
         if (id.isNotBlank() && titles(state).none { it.first==id }) return state
         val j=read(state); j.put("selectedTitle",id); return write(state,j)
@@ -515,7 +528,25 @@ fun NewYearEventScreen(game:GameState,onUpdate:(GameState)->Unit,notify:(String)
             }
         }
         item { NewYearEventPanel(game,onUpdate,notify) }
-        item { FeaturePanel("❄️ ЗИМНЯЯ ЛАВКА","Снегопад для экрана игры") {
+        item { FeaturePanel("❄️ ЗИМНЯЯ ЛАВКА","Сезонные предметы за леденцы") {
+            val ownsTitle = GameFeatures.ownsSnowMaidenTitle(game)
+            val ownsGarland = GameFeatures.garlandThemeOwned(game)
+            FeaturePanel("❄️ ТИТУЛ «СНЕГУРОЧКА»", "Уникальное зимнее звание") {
+                Text("Титул с собственным значком и бонусами. После покупки его можно выбрать в профиле.", color=Color(0xFFAAA6C9), fontSize=11.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+                    if (ownsTitle) Text("КУПЛЕНО", color=Color(0xFFFFD477), fontWeight=FontWeight.Black)
+                    else Row(verticalAlignment=Alignment.CenterVertically) { NewYearCandyIcon(Modifier.size(19.dp)); Spacer(Modifier.width(5.dp)); Text("150", color=Color(0xFFFFD477), fontWeight=FontWeight.Black) }
+                    if (!ownsTitle) Button(onClick={ val purchased=GameFeatures.buySnowMaidenTitle(game); onUpdate(purchased); notify(if(GameFeatures.ownsSnowMaidenTitle(purchased)) "Титул «Снегурочка» куплен!" else "Нужно ещё ${(150-GameFeatures.newYearCandies(game)).coerceAtLeast(0)} леденцов") }, enabled=GameFeatures.newYearCandies(game)>=150) { Text("Купить") }
+                }
+            }
+            FeaturePanel("🎄 НОВОГОДНИЕ ГИРЛЯНДЫ", "Украшение кнопок и меню") {
+                Text("Цветные огоньки на кнопках, плитках и навигации. После покупки оформление включается автоматически.", color=Color(0xFFAAA6C9), fontSize=11.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+                    if (ownsGarland) Text("КУПЛЕНО", color=Color(0xFFFFD477), fontWeight=FontWeight.Black)
+                    else Row(verticalAlignment=Alignment.CenterVertically) { NewYearCandyIcon(Modifier.size(19.dp)); Spacer(Modifier.width(5.dp)); Text("30", color=Color(0xFFFFD477), fontWeight=FontWeight.Black) }
+                    if (!ownsGarland) Button(onClick={ val (s,msg)=GameFeatures.buyGarlandTheme(game); onUpdate(s); notify(msg) }, enabled=GameFeatures.newYearCandies(game)>=30) { Text("Купить") }
+                }
+            }
             Text(if(GameFeatures.snowOwned(game)) "Снегопад куплен. Включить или выключить его можно только в профиле." else "Купи эффект здесь, а включай и выключай его в профиле.",color=Color(0xFFAAA6C9),fontSize=11.sp)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                 if(GameFeatures.snowOwned(game)) Text("КУПЛЕНО",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)
