@@ -70,8 +70,21 @@ data class GameState(
     val worldQuestsClaimed: Set<String> = emptySet(), val petsCollectionRewardClaimed: Boolean = false, val framesCollectionRewardClaimed: Boolean = false,
     val savedMainJson: String = "", val featureStateJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false
 ) {
-    val playerLevel: Int get() = xp / 100 + 1
-    val levelXp: Int get() = xp % 100
+    // XP cost grows by 25 for every new level. Existing lifetime XP is preserved.
+    private fun levelProgress(): Triple<Int, Int, Int> {
+        var remaining = xp.coerceAtLeast(0)
+        var level = 1
+        var required = 100
+        while (remaining >= required && level < 100_000) {
+            remaining -= required
+            level += 1
+            required += 25
+        }
+        return Triple(level, remaining, required)
+    }
+    val playerLevel: Int get() = levelProgress().first
+    val levelXp: Int get() = levelProgress().second
+    val levelXpRequired: Int get() = levelProgress().third
 }
 
 data class TurnResult(val state: GameState, val kind: String, val message: String, val reward: Int = 0)

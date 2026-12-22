@@ -255,6 +255,8 @@ object GameFeatures {
         val j=read(state)
         val owned=j.optJSONArray("ownedEventItems") ?: JSONArray()
         val legacy=(0 until owned.length()).map { owned.optString(it) }.toSet()
+        val ownedTitlesArray=j.optJSONArray("ownedTitles") ?: JSONArray()
+        val granted=(0 until ownedTitlesArray.length()).map { ownedTitlesArray.optString(it) }.toSet()
         val selected=selectedTitle(state)
         val all=listOf(
             "starter" to "🌱 Новичок",
@@ -267,7 +269,7 @@ object GameFeatures {
             "title_birthday" to "🎈 Именинник",
             "title_star" to "🎁 Подарочная легенда"
         )
-        return all.filter { (id,_) -> when(id) {
+        return all.filter { (id,_) -> id in granted || when(id) {
             "starter" -> state.totalWords>=1
             "collector" -> state.bookFoundWords.size>=50
             "master" -> state.totalLevels>=25
@@ -278,6 +280,17 @@ object GameFeatures {
             "title_birthday","title_star" -> id in legacy
             else -> false
         } || id==selected }
+    }
+    fun grantAllTitles(state: GameState): GameState {
+        val ids = listOf("starter","collector","master","streak7","bonus100","gold10","spin25","title_birthday","title_star")
+        val j = read(state)
+        j.put("ownedTitles", JSONArray(ids))
+        val legacy = (j.optJSONArray("ownedEventItems")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()).toMutableSet()
+        legacy.add("title_birthday")
+        legacy.add("title_star")
+        j.put("ownedEventItems", JSONArray(legacy))
+        if (j.optString("selectedTitle").isBlank()) j.put("selectedTitle","starter")
+        return write(state,j)
     }
     fun selectedTitle(state: GameState)=read(state).optString("selectedTitle","")
     fun selectTitle(state: GameState,id:String):GameState {
