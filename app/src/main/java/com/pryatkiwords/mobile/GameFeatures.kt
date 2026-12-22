@@ -225,7 +225,7 @@ object GameFeatures {
         val j=read(state)
         if (j.optBoolean("winterSnowOwned")) return state to "Эффект уже куплен"
         if (state.coins<500) return state to "Не хватает 500 монет"
-        j.put("winterSnowOwned",true).put("winterSnowEnabled",true)
+        j.put("winterSnowOwned",true).put("winterSnowEnabled",false)
         return write(state.copy(coins=state.coins-500),j) to "Снегопад куплен и включён!"
     }
     fun toggleSnow(state: GameState): GameState {
@@ -478,11 +478,11 @@ fun NewYearEventScreen(game:GameState,onUpdate:(GameState)->Unit,notify:(String)
         }
         item { NewYearEventPanel(game,onUpdate,notify) }
         item { FeaturePanel("❄️ ЗИМНЯЯ ЛАВКА","Снегопад для экрана игры") {
-            Text(if(GameFeatures.snowOwned(game)) "Снегопад уже принадлежит тебе. Его можно включать и выключать." else "Покупка добавляет снегопад на весь экран во время победы.",color=Color(0xFFAAA6C9),fontSize=11.sp)
+            Text(if(GameFeatures.snowOwned(game)) "Снегопад куплен. Включить или выключить его можно только в профиле." else "Купи эффект здесь, а включай и выключай его в профиле.",color=Color(0xFFAAA6C9),fontSize=11.sp)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                 if(GameFeatures.snowOwned(game)) Text("КУПЛЕНО",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)
                 else Row(verticalAlignment=Alignment.CenterVertically){CoinIcon(Modifier.size(17.dp));Spacer(Modifier.width(4.dp));Text("500",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)}
-                if(GameFeatures.snowOwned(game)) Switch(checked=GameFeatures.snowEnabled(game),onCheckedChange={onUpdate(GameFeatures.toggleSnow(game))})
+                if(GameFeatures.snowOwned(game)) Text("КУПЛЕНО • ВКЛЮЧЕНИЕ В ПРОФИЛЕ",color=Color(0xFFFFD477),fontSize=9.sp,fontWeight=FontWeight.Bold)
                 else Button(onClick={val (s,msg)=GameFeatures.buyWinterSnow(game);onUpdate(s);notify(msg)},enabled=game.coins>=500){Text("Купить")}
             }
         } }
@@ -502,11 +502,11 @@ fun WinterShopScreen(game: GameState, onUpdate:(GameState)->Unit, notify:(String
             }
         }
         item { FeaturePanel("🌨️ СНЕГОПАД","Украшение экрана победы") {
-            Text(if(GameFeatures.snowOwned(game)) "Снегопад уже принадлежит тебе. Его можно включать и выключать." else "Добавляет зимний снегопад на экран завершения уровня.", color=Color(0xFFAAA6C9),fontSize=11.sp)
+            Text(if(GameFeatures.snowOwned(game)) "Снегопад уже принадлежит тебе. Его можно включать и выключать." else "Купи эффект здесь, а включай и выключай его в профиле.", color=Color(0xFFAAA6C9),fontSize=11.sp)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                 if(GameFeatures.snowOwned(game)) Text("КУПЛЕНО",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)
                 else Row(verticalAlignment=Alignment.CenterVertically){CoinIcon(Modifier.size(17.dp));Spacer(Modifier.width(4.dp));Text("500",color=Color(0xFFFFD477),fontWeight=FontWeight.Black)}
-                if(GameFeatures.snowOwned(game)) Switch(checked=GameFeatures.snowEnabled(game),onCheckedChange={onUpdate(GameFeatures.toggleSnow(game))})
+                if(GameFeatures.snowOwned(game)) Text("КУПЛЕНО • ВКЛЮЧЕНИЕ В ПРОФИЛЕ",color=Color(0xFFFFD477),fontSize=9.sp,fontWeight=FontWeight.Bold)
                 else Button(onClick={val (s,msg)=GameFeatures.buyWinterSnow(game);onUpdate(s);notify(msg)},enabled=game.coins>=500){Text("Купить")}
             }
         } }
