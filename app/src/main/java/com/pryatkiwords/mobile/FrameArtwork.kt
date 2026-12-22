@@ -45,7 +45,8 @@ fun FrameArtwork(
             val gold = Color(0xFFFFD66E)
             val ivory = Color(0xFFFFF0C2)
             if (circular) {
-                drawCircle(deepRed, radius = w * .485f)
+                // Transparent center keeps the equipped pet visible beneath the circular frame.
+                drawCircle(deepRed, radius = w * .485f, style = Stroke(w * .075f))
                 drawCircle(Brush.sweepGradient(listOf(gold, ivory, Color(0xFFB77A25), gold)), radius = w * .445f, style = Stroke(w * .095f))
                 drawCircle(red, radius = w * .365f, style = Stroke(w * .075f))
                 drawCircle(ivory.copy(alpha = .8f), radius = w * .315f, style = Stroke(w * .018f))
@@ -96,7 +97,8 @@ fun FrameArtwork(
             val aurora = Brush.sweepGradient(listOf(Color(0xFF53DDE0),Color(0xFFB58BFF),Color(0xFFFFD77A),Color(0xFF66E6B7),Color(0xFF53DDE0)))
             val glow = Brush.linearGradient(listOf(Color(0xFF173B67),Color(0xFF4A3C83),Color(0xFF176D75)))
             if (circular) {
-                drawCircle(glow, radius=w*.485f)
+                // Draw only the border; a filled center would cover the equipped pet.
+                drawCircle(glow, radius=w*.485f, style=Stroke(w*.075f))
                 drawCircle(aurora, radius=w*.445f, style=Stroke(w*.12f))
                 drawCircle(Color(0xFFBDFBFF).copy(alpha=.85f), radius=w*.365f, style=Stroke(w*.025f))
                 drawCircle(Color.White.copy(alpha=.55f), radius=w*.325f, style=Stroke(w*.012f))
