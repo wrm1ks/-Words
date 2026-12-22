@@ -191,6 +191,7 @@ private fun WordsApp(catalog: GameCatalog) {
                 }
                 if (screen != Screen.PLAY) BottomBar(screen) { screen = it }
             }
+            if (GameFeatures.snowMode(game) == "always") SnowfallOverlay(Modifier.matchParentSize())
             if (toast.isNotBlank()) {
                 LaunchedEffect(toast) { kotlinx.coroutines.delay(1900); toast = "" }
                 Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp).clip(CircleShape).background(CardB).border(1.dp, Purple.copy(alpha = .5f), CircleShape).padding(horizontal = 18.dp, vertical = 11.dp)) {
@@ -520,7 +521,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
             Text("БОНУСЫ: ${game.foundBonus.joinToString(" • ")}", color = Gold, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-        if (GameFeatures.snowEnabled(game)) SnowfallOverlay(Modifier.matchParentSize())
+        if (GameFeatures.snowMode(game) == "gameplay") SnowfallOverlay(Modifier.matchParentSize())
     }
 
     if (game.levelCompleted) {
@@ -737,8 +738,11 @@ private fun CompletionDialog(game: GameState, onNext: () -> Unit) {
         else -> "Отличная работа! Все слова найдены."
     }
     // Full-window dialog lets the snow layer cover the complete game viewport.
-    Dialog(onDismissRequest = { }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onNext, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (GameFeatures.snowMode(game) in setOf("victory", "gameplay", "always")) {
+            SnowfallOverlay(Modifier.matchParentSize())
+        }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -953,6 +957,7 @@ private fun titleColor(id: String): Color = when (id) {
     "spin25" -> Color(0xFFFF70C8)
     "title_birthday" -> Color(0xFFFF8FB8)
     "title_star" -> Color(0xFFFFD77A)
+    "snowmaiden" -> Color(0xFF9FEAFF)
     else -> Lilac
 }
 
@@ -966,6 +971,15 @@ private fun TitleEmblem(id: String, tint: Color, modifier: Modifier = Modifier) 
         drawCircle(tint.copy(alpha = .16f), r * 1.45f, c)
         drawCircle(tint, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension * .075f))
         when (id) {
+            "snowmaiden" -> {
+                for (arm in 0 until 6) {
+                    val angle = Math.PI * arm / 3.0
+                    val dx = kotlin.math.cos(angle).toFloat() * r * .8f
+                    val dy = kotlin.math.sin(angle).toFloat() * r * .8f
+                    drawLine(tint, Offset(c.x - dx, c.y - dy), Offset(c.x + dx, c.y + dy), size.minDimension * .09f)
+                }
+                drawCircle(Color.White, r * .17f, c)
+            }
             "starter" -> {
                 val p = androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y+r*.8f); quadraticTo(c.x-r*1.1f,c.y-r*.1f,c.x-r*.25f,c.y-r*.85f); quadraticTo(c.x+r*.15f,c.y-r*.3f,c.x+r*.9f,c.y-r*.25f); quadraticTo(c.x+r*.55f,c.y+r*.65f,c.x,c.y+r*.8f); close() }
                 drawPath(p,tint); drawLine(Color.White,c,Offset(c.x+r*.28f,c.y-r*.35f),size.minDimension*.045f)
@@ -999,6 +1013,25 @@ private fun TitleEmblem(id: String, tint: Color, modifier: Modifier = Modifier) 
 }
 
 @Composable
+private fun MiniPencilIcon(modifier: Modifier = Modifier, tint: Color = Color.White) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * .22f, h * .72f)
+            lineTo(w * .68f, h * .26f)
+            lineTo(w * .82f, h * .40f)
+            lineTo(w * .36f, h * .86f)
+            lineTo(w * .18f, h * .90f)
+            close()
+        }
+        drawPath(path, tint)
+        drawLine(tint, Offset(w * .64f, h * .22f), Offset(w * .78f, h * .36f), size.minDimension * .12f)
+        drawLine(tint, Offset(w * .16f, h * .94f), Offset(w * .36f, h * .86f), size.minDimension * .08f)
+    }
+}
+
+@Composable
 private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onBack: () -> Unit, onUpdate: (GameState) -> Unit) {
     var selectedTitle by remember(game.featureStateJson) { mutableStateOf(GameFeatures.selectedTitle(game)) }
     var coinTapCount by remember { mutableIntStateOf(0) }
@@ -1021,6 +1054,18 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
         }
     }
     val selectedThemes = GameFeatures.selectedEventItems(game)
+    fun chooseTitle(id: String) {
+        if (id == "snowmaiden" && !GameFeatures.ownsSnowMaidenTitle(game)) {
+            val purchased = GameFeatures.buySnowMaidenTitle(game)
+            if (GameFeatures.ownsSnowMaidenTitle(purchased)) {
+                selectedTitle = id
+                onUpdate(GameFeatures.selectTitle(purchased, id))
+            }
+        } else {
+            selectedTitle = id
+            onUpdate(GameFeatures.selectTitle(game, id))
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 18.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("ПРОФИЛЬ", "Твой путь в мире слов", onBack) }
         item {
@@ -1033,11 +1078,16 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                         petSize = 60.dp
                     )
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        DepthText(game.playerName, fontSize = 21.sp)
-                        TextButton(
-                            onClick = { nicknameDraft = game.playerName; showNameDialog = true },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
-                        ) { Text("Изменить ник", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            DepthText(game.playerName, modifier = Modifier.weight(1f), fontSize = 21.sp)
+                            Box(
+                                Modifier.size(34.dp).clip(CircleShape)
+                                    .background(Purple.copy(alpha = .16f))
+                                    .border(1.dp, Purple.copy(alpha = .55f), CircleShape)
+                                    .clickable { nicknameDraft = game.playerName; showNameDialog = true },
+                                contentAlignment = Alignment.Center
+                            ) { MiniPencilIcon(Modifier.size(17.dp), Lilac) }
+                        }
                         val activeTitleId = GameFeatures.selectedTitle(game)
                         val activeTitleName = GameFeatures.titles(game).firstOrNull { it.first == activeTitleId }?.second?.substringAfter(' ') ?: "Новичок"
                         val activeTitleColor = titleColor(activeTitleId)
@@ -1052,8 +1102,16 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                             TitleEmblem(activeTitleId, activeTitleColor, Modifier.size(19.dp))
                             Text(activeTitleName, color = activeTitleColor, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                         }
-                        Text("Уровень игрока: ${game.playerLevel}", color = TextMuted, fontSize = 10.sp)
-                        Text("Уровень игры: ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
+                        Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.055f)).padding(10.dp)) {
+                                Text("УРОВЕНЬ ПРОФИЛЯ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                Text("${game.playerLevel}", color = Aqua, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                            }
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.055f)).padding(10.dp)) {
+                                Text("ИГРОВОЙ УРОВЕНЬ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                Text("${game.levelIndex + 1}", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -1092,10 +1150,10 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                 Text("Выбери отображаемое звание", color = TextMuted, fontSize = 11.sp)
                 GameFeatures.titles(game).forEach { (id, name) ->
                     val tint = titleColor(id)
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(tint.copy(alpha = .07f)).border(1.dp, tint.copy(alpha = .25f), RoundedCornerShape(13.dp)).clickable { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) }.padding(vertical = 9.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(tint.copy(alpha = .07f)).border(1.dp, tint.copy(alpha = .25f), RoundedCornerShape(13.dp)).clickable { chooseTitle(id) }.padding(vertical = 9.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TitleEmblem(id, tint, Modifier.size(34.dp))
-                        Text(name.substringAfter(' '), color = tint, modifier = Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        RadioButton(selected = selectedTitle == id, onClick = { selectedTitle = id; onUpdate(GameFeatures.selectTitle(game, id)) }, colors = RadioButtonDefaults.colors(selectedColor = tint))
+                        Text(if (id == "snowmaiden" && !GameFeatures.ownsSnowMaidenTitle(game)) "Снегурочка · 150 леденцов" else name.substringAfter(' '), color = tint, modifier = Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        RadioButton(selected = selectedTitle == id, onClick = { chooseTitle(id) }, colors = RadioButtonDefaults.colors(selectedColor = tint))
                     }
                 }
             }
@@ -1123,13 +1181,34 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                     Switch(checked = GameFeatures.girlyEnabled(game), onCheckedChange = { onUpdate(GameFeatures.setGirlyEnabled(game, it)) })
                 }
                 val snowOwned = GameFeatures.snowOwned(game)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Зимний снегопад", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (snowOwned) "Сезонный эффект куплен" else "Эффект ещё не приобретён", color = TextMuted, fontSize = 10.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Зимний снегопад", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (snowOwned) {
+                        Text("Выбери, когда должен идти снег", color = TextMuted, fontSize = 10.sp)
+                        listOf(
+                            "off" to "Отключить",
+                            "victory" to "Только на экране победы",
+                            "gameplay" to "Во время сбора слов",
+                            "always" to "Всегда"
+                        ).forEach { (mode, label) ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp))
+                                    .background(if (GameFeatures.snowMode(game) == mode) Aqua.copy(.10f) else Color.White.copy(.035f))
+                                    .clickable { onUpdate(GameFeatures.setSnowMode(game, mode)) }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = GameFeatures.snowMode(game) == mode,
+                                    onClick = { onUpdate(GameFeatures.setSnowMode(game, mode)) },
+                                    colors = RadioButtonDefaults.colors(selectedColor = Aqua)
+                                )
+                                Text(label, color = Color.White, fontSize = 10.sp)
+                            }
+                        }
+                    } else {
+                        Text("Эффект ещё не приобретён · доступен в зимнем магазине", color = TextMuted, fontSize = 10.sp)
                     }
-                    if (snowOwned) Switch(checked = GameFeatures.snowEnabled(game), onCheckedChange = { onUpdate(GameFeatures.toggleSnow(game)) })
-                    else Text("В зимнем магазине", color = TextMuted, fontSize = 9.sp)
                 }
                 val legacyNames = mapOf("party_skin" to "Праздничная тема меню", "cake_skin" to "Тема игрового поля", "sparkle_skin" to "Эффект конфетти")
                 val ownedLegacy = GameFeatures.legacyEventItems(game).filter { it in legacyNames.keys }

@@ -128,16 +128,21 @@ object GameEngine {
             }
             word in level.bonus -> {
                 // Keep the browser version's fixed bonus table; pet level does not scale coin bonuses.
-                val petBonus = when (state.selectedPet) {
-                    "fox", "owl", "robot", "hamster" -> 1
-                    "axolotl", "panda", "kitsune", "starwhale", "cloudcat" -> 2
-                    "phoenix" -> 3
-                    else -> 0
+                val petBonus = state.ownedPets.sumOf { petId ->
+                    when (petId) {
+                        "fox", "owl", "robot", "hamster" -> 1
+                        "axolotl", "panda", "kitsune", "starwhale", "cloudcat", "snowfox" -> 2
+                        "phoenix" -> 3
+                        else -> 0
+                    }
                 }
-                val petXpBonus = if (state.selectedPet in setOf("dragon", "unicorn", "crystaldeer")) 2 else 0
+                val petXpBonus = state.ownedPets.sumOf { petId ->
+                    if (petId in setOf("dragon", "unicorn", "crystaldeer")) 2 else 0
+                }
+                val titleBonus = if (GameFeatures.selectedTitle(state) == "snowmaiden") 2 else 0
                 val golden = word == GameEngineAdvanced.currentGoldenWord(catalog, state)
                 val base = if (golden) 15 else 3
-                val coins = kotlin.math.round(base * GameEngineAdvanced.comboMultiplier(state.combo) * (if (state.isGoldenLevel) 3.0 else 1.0)).toInt() + petBonus
+                val coins = kotlin.math.round(base * GameEngineAdvanced.comboMultiplier(state.combo) * (if (state.isGoldenLevel) 3.0 else 1.0)).toInt() + petBonus + titleBonus
                 val next = state.copy(
                     foundBonus = state.foundBonus + word, coins = state.coins + coins,
                     xp = state.xp + (if (golden) 20 else 5) + petXpBonus, petXp = addPetXp(state, 5),

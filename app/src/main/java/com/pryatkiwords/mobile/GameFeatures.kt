@@ -126,6 +126,7 @@ object GameFeatures {
         if (!j.has("selectedTitle")) { j.put("selectedTitle","starter"); changed = true }
         if (j.optString("selectedTitle") == "novice") { j.put("selectedTitle","starter"); changed = true }
         if (!j.has("winterSnowOwned")) { j.put("winterSnowOwned",false); j.put("winterSnowEnabled",false); changed = true }
+        if (!j.has("winterSnowMode")) { j.put("winterSnowMode", if (j.optBoolean("winterSnowEnabled")) "always" else "off"); changed = true }
         if (!j.has("rouletteSpins")) { j.put("rouletteSpins",0); changed = true }
         return if (changed) write(state,j) else state
     }
@@ -235,10 +236,23 @@ object GameFeatures {
         j.put("winterSnowOwned",true).put("winterSnowEnabled",false)
         return write(state.copy(coins=state.coins-500),j) to "Снегопад куплен и включён!"
     }
-    fun toggleSnow(state: GameState): GameState {
-        val j=read(state); if (!j.optBoolean("winterSnowOwned")) return state
-        j.put("winterSnowEnabled",!j.optBoolean("winterSnowEnabled"))
-        return write(state,j)
+    fun toggleSnow(state: GameState): GameState =
+        setSnowMode(state, if (snowMode(state) == "off") "always" else "off")
+    fun snowMode(state: GameState): String {
+        if (!snowOwned(state)) return "off"
+        val j = read(state)
+        return when (j.optString("winterSnowMode", if (j.optBoolean("winterSnowEnabled")) "always" else "off")) {
+            "victory", "gameplay", "always" -> j.optString("winterSnowMode")
+            else -> "off"
+        }
+    }
+    fun setSnowMode(state: GameState, mode: String): GameState {
+        if (!snowOwned(state)) return state
+        val safeMode = mode.takeIf { it in setOf("off", "victory", "gameplay", "always") } ?: "off"
+        val j = read(state)
+        j.put("winterSnowMode", safeMode)
+        j.put("winterSnowEnabled", safeMode != "off")
+        return write(state, j)
     }
     fun girlyEnabled(state: GameState): Boolean = read(state).optJSONObject("browserSettings")?.optBoolean("girlyMode", false) ?: false
     fun setGirlyEnabled(state: GameState, enabled: Boolean): GameState {
@@ -255,7 +269,7 @@ object GameFeatures {
             else -> DailyCalendarStatus(true, 1, 1, null)
         }
     }
-    fun snowEnabled(state: GameState)=read(state).optBoolean("winterSnowEnabled")
+    fun snowEnabled(state: GameState)=snowMode(state) != "off"
     fun snowOwned(state: GameState)=read(state).optBoolean("winterSnowOwned")
     fun rouletteCount(state: GameState)=read(state).optInt("rouletteSpins")
     fun titles(state: GameState): List<Pair<String,String>> {
@@ -274,9 +288,10 @@ object GameFeatures {
             "gold10" to "🥇 Золотой искатель",
             "spin25" to "🎰 Фортуна",
             "title_birthday" to "🎈 Именинник",
-            "title_star" to "🎁 Подарочная легенда"
+            "title_star" to "🎁 Подарочная легенда",
+            "snowmaiden" to "❄️ Снегурочка"
         )
-        return all.filter { (id,_) -> id in granted || when(id) {
+        return all.filter { (id,_) -> id == "snowmaiden" || id in granted || when(id) {
             "starter" -> state.totalWords>=1
             "collector" -> state.bookFoundWords.size>=50
             "master" -> state.totalLevels>=25
@@ -289,7 +304,7 @@ object GameFeatures {
         } || id==selected }
     }
     fun grantAllTitles(state: GameState): GameState {
-        val ids = listOf("starter","collector","master","streak7","bonus100","gold10","spin25","title_birthday","title_star")
+        val ids = listOf("starter","collector","master","streak7","bonus100","gold10","spin25","title_birthday","title_star","snowmaiden")
         val j = read(state)
         j.put("ownedTitles", JSONArray(ids))
         val legacy = (j.optJSONArray("ownedEventItems")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()).toMutableSet()
@@ -300,6 +315,22 @@ object GameFeatures {
         return write(state,j)
     }
     fun selectedTitle(state: GameState)=read(state).optString("selectedTitle","")
+    fun ownsSnowMaidenTitle(state: GameState): Boolean {
+        val a = read(state).optJSONArray("ownedTitles") ?: JSONArray()
+        return (0 until a.length()).any { a.optString(it) == "snowmaiden" }
+    }
+    fun buySnowMaidenTitle(state: GameState): GameState {
+        if (ownsSnowMaidenTitle(state)) return state
+        val j = read(state)
+        val candies = j.optInt("newYearCandies", 0).coerceAtLeast(0)
+        if (candies < 150) return state
+        j.put("newYearCandies", candies - 150)
+        val owned = j.optJSONArray("ownedTitles") ?: JSONArray()
+        val ids = (0 until owned.length()).map { owned.optString(it) }.toMutableSet()
+        ids.add("snowmaiden")
+        j.put("ownedTitles", JSONArray(ids))
+        return write(state, j)
+    }
     fun selectTitle(state: GameState,id:String):GameState {
         if (id.isNotBlank() && titles(state).none { it.first==id }) return state
         val j=read(state); j.put("selectedTitle",id); return write(state,j)

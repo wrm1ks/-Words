@@ -203,13 +203,16 @@ object GameEngineAdvanced {
         val alreadyCompleted = levelKey in state.completedLevelIds
         val nextLevelCount = if (alreadyCompleted) state.totalLevels else state.totalLevels + 1
         // Exact browser checkWin() level-completion bonus table.
-        val petLevelBonus = when (state.selectedPet) {
-            "cat", "axolotl", "turtle", "starwhale" -> 2
-            "penguin", "dolphin", "fox", "owl", "robot" -> 1
-            "littlegriffin" -> 3
-            else -> 0
+        val petLevelBonus = state.ownedPets.sumOf { petId ->
+            when (petId) {
+                "cat", "axolotl", "turtle", "starwhale", "gingerpenguin" -> 2
+                "penguin", "dolphin", "fox", "owl", "robot" -> 1
+                "littlegriffin" -> 3
+                else -> 0
+            }
         }
-        val reward = 9 + streakBonus(state) + petLevelBonus
+        val titleLevelBonus = if (GameFeatures.selectedTitle(state) == "snowmaiden") 2 else 0
+        val reward = 9 + streakBonus(state) + petLevelBonus + titleLevelBonus
         val candyReward = if (!alreadyCompleted) kotlin.random.Random.nextInt(5, 13) else 0
         val chestExists = state.pendingChests.any { it.id == levelKey }
         val chestKind = if (nextLevelCount > 0 && nextLevelCount % 5 == 0) "gold" else "silver"
