@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - native/android-compose
+      - native/android-views
     paths:
       - "app/**"
       - "*.gradle.kts"
