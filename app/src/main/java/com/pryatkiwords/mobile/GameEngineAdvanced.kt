@@ -203,8 +203,8 @@ object GameEngineAdvanced {
         val alreadyCompleted = levelKey in state.completedLevelIds
         val nextLevelCount = if (alreadyCompleted) state.totalLevels else state.totalLevels + 1
         // Exact browser checkWin() level-completion bonus table.
-        val petLevelBonus = state.ownedPets.sumOf { petId ->
-            when (petId) {
+        val petLevelBonus = state.ownedPets.fold(0) { total, petId ->
+            total + when (petId) {
                 "cat", "axolotl", "turtle", "starwhale", "gingerpenguin" -> 2
                 "penguin", "dolphin", "fox", "owl", "robot" -> 1
                 "littlegriffin" -> 3

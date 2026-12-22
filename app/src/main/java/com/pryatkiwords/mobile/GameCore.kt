@@ -128,16 +128,16 @@ object GameEngine {
             }
             word in level.bonus -> {
                 // Keep the browser version's fixed bonus table; pet level does not scale coin bonuses.
-                val petBonus = state.ownedPets.sumOf { petId ->
-                    when (petId) {
+                val petBonus = state.ownedPets.fold(0) { total, petId ->
+                    total + when (petId) {
                         "fox", "owl", "robot", "hamster" -> 1
                         "axolotl", "panda", "kitsune", "starwhale", "cloudcat", "snowfox" -> 2
                         "phoenix" -> 3
                         else -> 0
                     }
                 }
-                val petXpBonus = state.ownedPets.sumOf { petId ->
-                    if (petId in setOf("dragon", "unicorn", "crystaldeer")) 2 else 0
+                val petXpBonus = state.ownedPets.fold(0) { total, petId ->
+                    total + if (petId in setOf("dragon", "unicorn", "crystaldeer")) 2 else 0
                 }
                 val titleBonus = if (GameFeatures.selectedTitle(state) == "snowmaiden") 2 else 0
                 val golden = word == GameEngineAdvanced.currentGoldenWord(catalog, state)
