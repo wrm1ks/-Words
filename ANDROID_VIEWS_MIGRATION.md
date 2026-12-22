@@ -11,7 +11,7 @@ Target architecture: Kotlin + Android Views + XML layouts. No WebView.
 
 ## Migration phases
 1. [Done] Extract screen-independent models/catalog (`GameModels.kt`), persistence and save import/export (`GameStorage.kt`), and feature progression/reward logic (`GameFeatureLogic.kt`) into UI-independent Kotlin files. `GameCore.kt` now contains the core game engine and advanced level engine.
-2. Next: extract world/catalog models and remaining UI-independent helpers; add an XML-based `MainActivity` shell, theme, reusable view components, navigation, and lifecycle-safe state observation.
+2. [In progress] Extract adventure world models/reward rules into `GameWorldLogic.kt`; replace the launcher with an XML + Android Views home/gameplay flow. Keep the remaining Compose-only screens reachable through `LegacyComposeActivity` until each is migrated.
 3. Migrate screens one at a time: Home, Play, Profile, Collection, Shop, Winter Shop, Achievements, Chests, Features, Roulette, Worlds, Word Book, Daily Calendar, and New Year Event.
 4. Recreate custom artwork and animations using Android Views, Drawable/Canvas, and ValueAnimator where needed.
 5. Remove Compose plugins and dependencies only after no Compose imports or composables remain.
