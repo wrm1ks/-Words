@@ -10,8 +10,8 @@ Target architecture: Kotlin + Android Views + XML layouts. No WebView.
 - Do not change signing configuration or release key.
 
 ## Migration phases
-1. Extract screen-independent state, game rules, storage, and feature logic from the current Activity into UI-independent Kotlin classes.
-2. Add an XML-based `MainActivity` shell, theme, reusable view components, navigation, and lifecycle-safe state observation.
+1. [Done] Extract screen-independent models/catalog (`GameModels.kt`), persistence and save import/export (`GameStorage.kt`), and feature progression/reward logic (`GameFeatureLogic.kt`) into UI-independent Kotlin files. `GameCore.kt` now contains the core game engine and advanced level engine.
+2. Next: extract world/catalog models and remaining UI-independent helpers; add an XML-based `MainActivity` shell, theme, reusable view components, navigation, and lifecycle-safe state observation.
 3. Migrate screens one at a time: Home, Play, Profile, Collection, Shop, Winter Shop, Achievements, Chests, Features, Roulette, Worlds, Word Book, Daily Calendar, and New Year Event.
 4. Recreate custom artwork and animations using Android Views, Drawable/Canvas, and ValueAnimator where needed.
 5. Remove Compose plugins and dependencies only after no Compose imports or composables remain.
