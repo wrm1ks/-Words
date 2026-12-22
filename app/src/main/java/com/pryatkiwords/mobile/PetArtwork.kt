@@ -290,23 +290,3 @@ fun PetArtwork(petId: String, modifier: Modifier = Modifier, size: Dp = 64.dp) {
     }
 }
 
-private fun colors(id:String):List<Color> = when(id){
-    "snowfox"->listOf(Color(0xFFEAF6FF),Color.White,Color(0xFF789AB8),Color(0xFFFFE7A8))
-    "gingerpenguin"->listOf(Color(0xFF243B61),Color(0xFFFFF4E4),Color(0xFF111827),Color(0xFFFFB84E))
-    "cloudcat","cat"->listOf(Color(0xFFE5F4FF),Color.White,Color(0xFF414B9B),Color(0xFF83DFFF))
-    "starwhale","dolphin"->listOf(Color(0xFF3977D8),Color(0xFFBDEEFF),Color(0xFF183D86),Color(0xFFFFD978))
-    "crystaldeer"->listOf(Color(0xFF65CFEA),Color(0xFFD8FFFF),Color(0xFF2876A6),Color(0xFFB7A2FF))
-    "phoenix"->listOf(Color(0xFFFF8B32),Color(0xFFFFD65B),Color(0xFFB73525),Color(0xFFFFE9A0))
-    "dragon"->listOf(Color(0xFF7852D6),Color(0xFFC4A5FF),Color(0xFF33205F),Color(0xFF63E4E8))
-    "kitsune","fox"->listOf(Color(0xFFF08A43),Color(0xFFFFD4A0),Color(0xFF813B2C),Color(0xFFFFF1D1))
-    "littlegriffin"->listOf(Color(0xFFB77C42),Color(0xFFFFD99A),Color(0xFF633C2A),Color(0xFFFFC45B))
-    "owl"->listOf(Color(0xFF9B704E),Color(0xFFFFE1A6),Color(0xFF503B37),Color(0xFFFFC45B))
-    "penguin"->listOf(Color(0xFF435B83),Color(0xFFF7FBFF),Color(0xFF1F2C49),Color(0xFFFFB45C))
-    "panda"->listOf(Color(0xFF343744),Color.White,Color(0xFF181A24),Color(0xFF79C99A))
-    "robot"->listOf(Color(0xFF7E8CA8),Color(0xFFDDEBFF),Color(0xFF303C5C),Color(0xFF63E4E8))
-    "axolotl"->listOf(Color(0xFFFFA6C8),Color(0xFFFFE0ED),Color(0xFF9C4B78),Color(0xFF8EEBFF))
-    "turtle"->listOf(Color(0xFF69B979),Color(0xFFC5ED9C),Color(0xFF356A48),Color(0xFF9FE8C2))
-    "unicorn"->listOf(Color(0xFFF4E8FF),Color.White,Color(0xFF7654A9),Color(0xFFFF9CD6))
-    "hamster"->listOf(Color(0xFFC98D61),Color(0xFFFFE2C2),Color(0xFF75472F),Color(0xFFFFB0C7))
-    else->listOf(Color(0xFF8B82D9),Color(0xFFE2DDFF),Color(0xFF38316F),Color(0xFF72E4E8))
-}
