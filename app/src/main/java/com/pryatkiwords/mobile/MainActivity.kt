@@ -1015,10 +1015,17 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         DepthText(game.playerName, fontSize = 21.sp)
                         Text("${rankName(game.playerLevel)}", color = titleColor(GameFeatures.selectedTitle(game)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text("Уровень игрока ${game.playerLevel}  •  ${game.xp} XP всего", color = TextMuted, fontSize = 10.sp)
+                        Text("Уровень игрока ${game.playerLevel}", color = TextMuted, fontSize = 10.sp)
                         Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
                     }
                 }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("ОПЫТ ИГРОКА", color = Lilac, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("${game.levelXp} / ${game.levelXpRequired} XP", color = Aqua, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                ProgressBar(game.levelXp.toFloat() / game.levelXpRequired.coerceAtLeast(1), Aqua)
+                Text("Всего опыта: ${game.xp} XP • Следующий уровень требует на 25 XP больше предыдущего", color = TextMuted, fontSize = 9.sp)
             }
         }
         item {
