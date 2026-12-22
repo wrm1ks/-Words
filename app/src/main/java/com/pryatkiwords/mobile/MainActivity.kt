@@ -1014,7 +1014,20 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                     )
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         DepthText(game.playerName, fontSize = 21.sp)
-                        Text("${rankName(game.playerLevel)}", color = titleColor(GameFeatures.selectedTitle(game)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        val activeTitleId = GameFeatures.selectedTitle(game)
+                        val activeTitleName = GameFeatures.titles(game).firstOrNull { it.first == activeTitleId }?.second?.substringAfter(' ') ?: "Новичок"
+                        val activeTitleColor = titleColor(activeTitleId)
+                        Row(
+                            modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(50))
+                                .background(activeTitleColor.copy(alpha = .13f))
+                                .border(1.dp, activeTitleColor.copy(alpha = .42f), RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TitleEmblem(activeTitleId, activeTitleColor, Modifier.size(19.dp))
+                            Text(activeTitleName, color = activeTitleColor, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        }
                         Text("Уровень игрока ${game.playerLevel}", color = TextMuted, fontSize = 10.sp)
                         Text("Игровой уровень ${game.levelIndex + 1}", color = TextMuted, fontSize = 10.sp)
                     }
@@ -1035,7 +1048,20 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                 ProfileStat("", game.totalCoinsEarned.toString(), "МОНЕТЫ", Modifier.weight(1f).fillMaxWidth(), coin = true, onClick = { coinTapCount++; if (coinTapCount >= 7) { coinTapCount = 0; showAdminLogin = true } })
             }
         }
-        item { ActionRow("🏆", "Достижения", "${game.achievements.size} открыто", onAchievements) }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(CardA)
+                    .clickable(onClick = onAchievements).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                VictoryMedal(Modifier.size(48.dp))
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Достижения", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("${game.achievements.size} открыто", color = TextMuted, fontSize = 10.sp)
+                }
+                Text("›", color = Purple, fontSize = 24.sp)
+            }
+        }
         item { Eyebrow("ТИТУЛЫ") }
         item {
             GlassCard {
