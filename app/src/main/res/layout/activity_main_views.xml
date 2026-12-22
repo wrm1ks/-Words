@@ -67,7 +67,7 @@
                 android:layout_marginTop="10dp"
                 android:text="ПРОФИЛЬ И СОХРАНЕНИЯ"/>
             <Button
-                android:id="@+id.legacyButton"
+                android:id="@+id/legacyButton"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="10dp"
