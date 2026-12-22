@@ -29,7 +29,7 @@ fun FrameArtwork(
     size: Dp = 58.dp,
     circular: Boolean = false
 ) {
-    val color = frameColor(frameId)
+    val color = Color(FramePalette.color(frameId))
     val animated = frameId in setOf("cosmic","prism","inferno","stardust","emerald","royalblue","newyear_classic","newyear_aurora")
     val transition = rememberInfiniteTransition(label = "frameParticles")
     val phase by transition.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = infiniteRepeatable(animation = tween(16000, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "particlePhase")
@@ -182,26 +182,3 @@ fun FrameArtwork(
 }
 
 
-private fun frameColor(id: String): Color = when (id) {
-    "aurora" -> Color(0xFF8CE8E2)
-    "royal" -> Color(0xFFF3C76B)
-    "nebula" -> Color(0xFFC49AFF)
-    "rose" -> Color(0xFFFF9FCF)
-    "ocean" -> Color(0xFF65C9EF)
-    "sun" -> Color(0xFFFFB45C)
-    "moon" -> Color(0xFFB8C8FF)
-    "forest" -> Color(0xFF79D6A2)
-    "flame" -> Color(0xFFFF805F)
-    "ice" -> Color(0xFF8FE5FF)
-    "candy" -> Color(0xFFFF9DC9)
-    "crown" -> Color(0xFFF5D36E)
-    "cosmic" -> Color(0xFFA78BFA)
-    "prism" -> Color(0xFF67E8F9)
-    "inferno" -> Color(0xFFFB7185)
-    "stardust" -> Color(0xFFFACC15)
-    "emerald" -> Color(0xFF4ADE80)
-    "royalblue" -> Color(0xFF60A5FA)
-    "newyear_classic" -> Color(0xFFFFD166)
-    "newyear_aurora" -> Color(0xFF75E8E2)
-    else -> Color(0xFF9A7BFF)
-}
