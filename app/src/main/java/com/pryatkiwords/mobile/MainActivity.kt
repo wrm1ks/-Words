@@ -420,7 +420,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                 val totalVerticalGaps = cellGap * (rows - 1)
                 val cellWidth = ((maxWidth - totalHorizontalGaps) / cols).coerceAtLeast(1.dp)
                 val cellHeight = ((maxHeight - totalVerticalGaps) / rows).coerceAtLeast(1.dp)
-                val cellSize = minOf(29.dp, cellWidth, cellHeight)
+                val cellSize = minOf(32.dp, cellWidth, cellHeight)
                 val boardWidth = cellSize * cols + totalHorizontalGaps
                 val boardHeight = cellSize * rows + totalVerticalGaps
                 Box(Modifier.width(boardWidth).height(boardHeight)) {
@@ -439,8 +439,12 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         Box(
                             Modifier.offset(x = (cellSize + cellGap) * col, y = (cellSize + cellGap) * row)
                                 .size(cellSize).clip(RoundedCornerShape(5.dp))
-                                .background(if (revealed) Color(0xFF278F98) else Color(0xFF211E3D))
-                                .border(1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(5.dp)),
+                                .background(if (revealed) Color(0xFF278F98) else Color(0xFF34304F))
+                                .border(
+                                    1.25.dp,
+                                    if (revealed) Aqua.copy(.85f) else Color(0xFF9B93BE).copy(.58f),
+                                    RoundedCornerShape(5.dp)
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             if (revealed) Text(
