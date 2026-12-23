@@ -41,7 +41,7 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.random.Random
 
-data class RewardDisplay(val amount: String, val label: String, val type: String)
+data class RewardDisplay(val amount: String, val label: String, val type: String, val itemId: String = "")
 data class RouletteOutcome(val state: GameState, val spins: Int, val hints: Int, val reveals: Int, val coinsSpent: Int, val message: String)
 
 @Composable
@@ -54,10 +54,10 @@ fun RewardPopup(title: String, subtitle: String, rewards: List<RewardDisplay>, o
             rewards.forEach { reward ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.07f)).border(1.dp, Color.White.copy(.07f), RoundedCornerShape(15.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     when (reward.type) {
-                        "coin" -> CoinIcon(Modifier.size(34.dp))
-                        "hint" -> HintIcon(Modifier.size(34.dp))
-                        "frame" -> Text("◇", color = Color(0xFFC9B9FF), fontSize = 30.sp, fontWeight = FontWeight.Black)
-                        "pet" -> Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        "coin" -> CoinIcon(Modifier.size(38.dp))
+                        "hint" -> HintIcon(Modifier.size(38.dp))
+                        "frame" -> FrameArtwork(reward.itemId.ifBlank { "newyear_classic" }, Modifier.size(46.dp), size = 46.dp)
+                        "pet" -> PetArtwork(reward.itemId.ifBlank { "snowfox" }, Modifier.size(46.dp), size = 46.dp)
                         "reveal" -> Text("✧", color = Color(0xFF8DDCF6), fontSize = 30.sp, fontWeight = FontWeight.Black)
                         "empty" -> Text("❄", color = Color(0xFFBDEBFF), fontSize = 30.sp)
                         else -> Text("✦", color = Color(0xFFFFD477), fontSize = 30.sp)
@@ -221,10 +221,10 @@ object GameFeatures {
         var next=write(state,j)
         val reward=when(Random.nextInt(20)) {
             in 0..7 -> RewardDisplay("Пусто","В сундуке не оказалось награды","empty")
-            in 8..10 -> if("snowfox" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"snowfox");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Снежок — снежный лисёнок","pet")}
-            in 11..13 -> if("gingerpenguin" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"gingerpenguin");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Плюш — праздничный пингвин","pet")}
-            in 14..16 -> if("newyear_classic" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_classic");RewardDisplay("НОВАЯ РАМКА","Праздничная — красно-золотая классика","frame")}
-            else -> if("newyear_aurora" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_aurora");RewardDisplay("СУПЕРРАМКА","Полярное сияние — анимированные частицы и свечение","frame")}
+            in 8..10 -> if("snowfox" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"snowfox");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Снежок — снежный лисёнок","pet","snowfox")}
+            in 11..13 -> if("gingerpenguin" in state.ownedPets){next=next.copy(coins=next.coins+100,totalCoinsEarned=next.totalCoinsEarned+100);RewardDisplay("+100 монет","Компенсация за повторного питомца","coin")}else{next=next.copy(ownedPets=next.ownedPets+"gingerpenguin");RewardDisplay("НОВЫЙ ПИТОМЕЦ","Плюш — праздничный пингвин","pet","gingerpenguin")}
+            in 14..16 -> if("newyear_classic" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_classic");RewardDisplay("НОВАЯ РАМКА","Праздничная — красно-золотая классика","frame","newyear_classic")}
+            else -> if("newyear_aurora" in state.ownedFrames){next=next.copy(coins=next.coins+80,totalCoinsEarned=next.totalCoinsEarned+80);RewardDisplay("+80 монет","Компенсация за повторную рамку","coin")}else{next=next.copy(ownedFrames=next.ownedFrames+"newyear_aurora");RewardDisplay("СУПЕРРАМКА","Полярное сияние — анимированные частицы и свечение","frame","newyear_aurora")}
         }
         return next to listOf(reward)
     }
@@ -506,8 +506,24 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
                 val bg = when { claimed -> Color(0xFF3B2947); current -> Color(0xFF59324F); jackpot -> Color(0xFF342A4D); else -> Color(0xFF19172B) }
                 Column(Modifier.aspectRatio(.82f).clip(RoundedCornerShape(13.dp)).background(bg).border(if (current) 2.dp else 1.dp, if (current) Color(0xFFFF8FB8) else Color.White.copy(if (jackpot) .2f else .06f), RoundedCornerShape(13.dp)).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("ДЕНЬ ${reward.day}", color = if (current || jackpot) Color(0xFFFFA8C8) else Color(0xFFAAA6C9), fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                    Text(if (claimed) "✓" else reward.icon, color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(vertical = 3.dp))
-                    Text(if (reward.coins > 0) "+${reward.coins}" else "+${reward.hints} 💡", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Column(
+                        modifier = Modifier.padding(vertical = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        if (reward.coins > 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                CoinIcon(Modifier.size(13.dp))
+                                Text("+${reward.coins}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
+                        if (reward.hints > 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                HintIcon(Modifier.size(13.dp))
+                                Text("+${reward.hints}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
+                    }
                     if (past && !claimed) Text("✓", color = Color(0xFF63E4A5), fontSize = 8.sp)
                 }
             }
@@ -673,7 +689,6 @@ private fun NewYearChestArtwork(modifier:Modifier=Modifier) {
 fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     var weekly by remember { mutableStateOf(false) }
     val tasks = GameFeatures.getTasks(game, weekly)
-    val todayClaimed = game.lastDailyClaim > 0 && java.time.Instant.ofEpochMilli(game.lastDailyClaim).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -684,9 +699,6 @@ fun FeatureHubScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: (St
                 TextButton(onClick = onBack) { Text("Назад") }
             }
         }
-        item { FeaturePanel("ЕЖЕДНЕВНАЯ НАГРАДА", "Ежедневный бонус за вход в игру") {
-            Button(onClick = { val (s, msg) = GameFeatures.claimDaily(game); onUpdate(s); notify(msg) }, enabled = !todayClaimed) { Text(if (todayClaimed) "Получено сегодня" else "Забрать награду") }
-        } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !weekly, onClick = { weekly = false }, label = { Text("Ежедневные") })
