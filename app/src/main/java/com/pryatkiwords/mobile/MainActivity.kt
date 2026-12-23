@@ -257,9 +257,9 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                     }
                     ProgressBar(game.levelXp.toFloat() / game.levelXpRequired.coerceAtLeast(1), Aqua)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniStat("🏆", "${game.totalLevels}", "УРОВНЕЙ", Modifier.weight(1f))
-                        MiniStat("🔤", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
-                        MiniStat("✦", "${game.totalBonus}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
+                        MiniStat("levels", "${game.totalLevels}", "УРОВНЕЙ", Modifier.weight(1f))
+                        MiniStat("wordbook", "${game.totalWords}", "СЛОВ", Modifier.weight(1f))
+                        MiniStat("bonus", "${game.totalBonus}", "БОНУСНЫЕ СЛОВА", Modifier.weight(1f))
                     }
                 }
             }
@@ -1618,8 +1618,22 @@ fun CoinIcon(modifier: Modifier = Modifier) {
     }
 }
 @Composable private fun MiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.055f)).padding(vertical = 10.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("$icon  $value", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+    Column(
+        modifier.clip(RoundedCornerShape(15.dp)).background(Color.White.copy(.055f))
+            .padding(vertical = 10.dp, horizontal = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            when (icon) {
+                "levels" -> VictoryMedal(Modifier.size(23.dp))
+                "wordbook" -> FeatureArtwork("wordbook", Modifier.size(23.dp))
+                "bonus" -> FeatureArtwork("golden", Modifier.size(23.dp))
+            }
+            Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        }
         Text(label, color = TextMuted, fontSize = 8.sp, letterSpacing = .8.sp)
     }
 }
