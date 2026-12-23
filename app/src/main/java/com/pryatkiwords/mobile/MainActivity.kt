@@ -443,7 +443,15 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                                 .border(1.dp, if (revealed) Aqua.copy(.65f) else Color.White.copy(.07f), RoundedCornerShape(5.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (revealed) Text(letter, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                            if (revealed) Text(
+                                letter,
+                                color = Color.White,
+                                fontWeight = FontWeight.Black,
+                                fontSize = (cellSize.value * .44f).coerceIn(4f, 13f).sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip
+                            )
                         }
                     }
                 }
