@@ -13,6 +13,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -39,6 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import kotlin.math.sin
 
 private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, NEW_YEAR_EVENT, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
 
@@ -1561,18 +1569,54 @@ private fun BottomBar(current: Screen, onSelect: (Screen) -> Unit) {
 }
 @Composable
 fun GarlandDots(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "holiday_garland")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "garland_twinkle"
+    )
     Canvas(modifier) {
-        val y = size.height * .52f
-        val start = size.width * .04f
-        val end = size.width * .96f
-        drawLine(Color(0xFFB6A16B).copy(alpha = .85f), Offset(start, y), Offset(end, y), size.height * .10f)
-        val bulbs = listOf(Color(0xFFFF5B62), Color(0xFFFFD166), Color(0xFF62D69B), Color(0xFF65C8FF), Color(0xFFC28BFF))
-        val count = (size.width / 11.dp.toPx()).toInt().coerceIn(3, 18)
+        val wireTop = size.height * .12f
+        val wireDrop = size.height * .30f
+        val start = size.width * .035f
+        val end = size.width * .965f
+        val wire = Path().apply {
+            moveTo(start, wireTop)
+            quadraticTo(size.width * .5f, wireTop + wireDrop * 2f, end, wireTop)
+        }
+        drawPath(
+            wire,
+            color = Color(0xFFB99A62).copy(alpha = .9f),
+            style = Stroke(width = 1.15.dp.toPx(), cap = StrokeCap.Round)
+        )
+        val bulbs = listOf(
+            Color(0xFFFF5964), Color(0xFFFFD166), Color(0xFF63D69B),
+            Color(0xFF65C8FF), Color(0xFFC28BFF)
+        )
+        val count = (size.width / 23.dp.toPx()).toInt().coerceIn(5, 16)
         repeat(count) { index ->
-            val x = start + (end - start) * index / (count - 1).coerceAtLeast(1)
-            val radius = (size.height * .34f).coerceAtLeast(1.4.dp.toPx())
-            drawCircle(Color.White.copy(alpha = .16f), radius * 1.8f, Offset(x, y + radius * .12f))
-            drawCircle(bulbs[index % bulbs.size], radius, Offset(x, y + radius * .12f))
+            val t = index.toFloat() / (count - 1).coerceAtLeast(1)
+            val x = start + (end - start) * t
+            val curve = 1f - (2f * t - 1f) * (2f * t - 1f)
+            val wireY = wireTop + wireDrop * curve
+            val bulbY = wireY + size.height * .18f
+            val color = bulbs[index % bulbs.size]
+            val shimmer = ((sin(phase + index * 1.17f) + 1f) * .5f)
+            val glowAlpha = .12f + shimmer * .24f
+            val radius = (size.height * .19f).coerceAtLeast(1.65.dp.toPx())
+            drawLine(
+                Color(0xFFD8C28F).copy(alpha = .82f),
+                Offset(x, wireY),
+                Offset(x, bulbY - radius * .55f),
+                strokeWidth = 1.dp.toPx()
+            )
+            drawCircle(color.copy(alpha = glowAlpha), radius * 2.25f, Offset(x, bulbY))
+            drawCircle(color.copy(alpha = .52f + shimmer * .48f), radius, Offset(x, bulbY))
+            drawCircle(Color.White.copy(alpha = .22f + shimmer * .5f), radius * .30f, Offset(x - radius * .25f, bulbY - radius * .28f))
         }
     }
 }
@@ -1843,25 +1887,73 @@ private fun WinterShopTile(click: () -> Unit) {
     }
 }
 @Composable private fun CompactFeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
-    Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.2f), RoundedCornerShape(22.dp)).clickable(onClick = click).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        if (garlandThemeActive) GarlandDots(Modifier.fillMaxWidth().height(8.dp))
-        FeatureArtwork(icon, Modifier.size(38.dp))
-        Spacer(Modifier.height(7.dp))
-        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
-        Text(sub, color = TextMuted, fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Box(
+        modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(CardB, CardA)))
+            .border(1.dp, Purple.copy(.2f), RoundedCornerShape(22.dp))
+            .clickable(onClick = click)
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            FeatureArtwork(icon, Modifier.size(38.dp))
+            Spacer(Modifier.height(7.dp))
+            Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(sub, color = TextMuted, fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (garlandThemeActive) {
+            GarlandDots(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .padding(horizontal = 12.dp).padding(top = 5.dp).height(18.dp)
+            )
+        }
     }
 }
 @Composable private fun FeatureTile(icon: String, title: String, sub: String, modifier: Modifier, click: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(CardB, CardA))).border(1.dp, Purple.copy(.18f), RoundedCornerShape(20.dp)).clickable(onClick = click).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        if (garlandThemeActive) GarlandDots(Modifier.fillMaxWidth().height(8.dp))
-        Text(icon, fontSize = 25.sp); Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold); Text(sub, color = TextMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(
+        modifier.clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(CardB, CardA)))
+            .border(1.dp, Purple.copy(.18f), RoundedCornerShape(20.dp))
+            .clickable(onClick = click)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(icon, fontSize = 25.sp)
+            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(sub, color = TextMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (garlandThemeActive) {
+            GarlandDots(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .padding(horizontal = 12.dp).padding(top = 5.dp).height(18.dp)
+            )
+        }
     }
 }
 @Composable private fun SmallAction(icon: String, label: String, modifier: Modifier, click: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.06f)).clickable(onClick = click).padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (garlandThemeActive) GarlandDots(Modifier.width(54.dp).height(7.dp))
-        Text(icon, color = Lilac, fontSize = 17.sp); Text(label, color = TextMuted, fontSize = 9.sp)
+    Box(
+        modifier.clip(RoundedCornerShape(13.dp))
+            .background(Color.White.copy(.06f))
+            .clickable(onClick = click)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(icon, color = Lilac, fontSize = 17.sp)
+            Text(label, color = TextMuted, fontSize = 9.sp)
+        }
+        if (garlandThemeActive) {
+            GarlandDots(
+                Modifier.align(Alignment.TopCenter).width(62.dp)
+                    .padding(top = 2.dp).height(13.dp)
+            )
+        }
     }
 }
 @Composable private fun CollectionItem(icon: String, title: String, desc: String, owned: Boolean, selected: Boolean, petId: String? = null, frameId: String? = null, click: () -> Unit) {
