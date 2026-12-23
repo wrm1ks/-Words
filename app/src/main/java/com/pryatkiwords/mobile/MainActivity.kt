@@ -1492,11 +1492,11 @@ private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSt
                                 if (hints > 0) add(RewardDisplay("+$hints", "подсказки", "hint"))
                                 (result.state.ownedFrames - game.ownedFrames).forEach { id ->
                                     val name = catalog.frames.firstOrNull { it.id == id }?.name ?: "Новая рамка"
-                                    add(RewardDisplay("Открыто", name, "frame"))
+                                    add(RewardDisplay("Открыто", name, "frame", id))
                                 }
                                 (result.state.ownedPets - game.ownedPets).forEach { id ->
                                     val name = catalog.pets.firstOrNull { it.id == id }?.name ?: "Новый питомец"
-                                    add(RewardDisplay("Открыто", name, "pet"))
+                                    add(RewardDisplay("Открыто", name, "pet", id))
                                 }
                             }
                             onUpdate(result.state)
