@@ -14,6 +14,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -1605,7 +1606,7 @@ fun GarlandDots(modifier: Modifier = Modifier) {
             val wireY = wireTop + wireDrop * curve
             val bulbY = wireY + size.height * .18f
             val color = bulbs[index % bulbs.size]
-            val shimmer = ((sin(phase + index * 1.17f) + 1f) * .5f)
+            val shimmer = ((sin((phase + index * 1.17f).toDouble()).toFloat() + 1f) * .5f)
             val glowAlpha = .12f + shimmer * .24f
             val radius = (size.height * .19f).coerceAtLeast(1.65.dp.toPx())
             drawLine(
