@@ -449,7 +449,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         ) {
                             if (revealed) Text(
                                 text = letter,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.wrapContentSize(Alignment.Center),
                                 color = Color.White,
                                 fontWeight = FontWeight.Black,
                                 fontSize = (cellSize.value * .58f).coerceIn(8f, 16f).sp,
@@ -457,13 +457,8 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Clip,
-                                lineHeight = (cellSize.value * .78f).sp,
                                 style = androidx.compose.ui.text.TextStyle(
-                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
-                                        alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                                        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
-                                    )
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                                 )
                             )
                         }
