@@ -449,7 +449,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
                         ) {
                             if (revealed) Text(
                                 text = letter,
-                                modifier = Modifier.wrapContentSize(Alignment.Center),
+                                modifier = Modifier.offset(y = 3.dp),
                                 color = Color.White,
                                 fontWeight = FontWeight.Black,
                                 fontSize = (cellSize.value * .58f).coerceIn(8f, 16f).sp,
