@@ -519,7 +519,7 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
                         }
                         if (reward.hints > 0) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("💡", fontSize = 13.sp, lineHeight = 14.sp)
+                                HintIcon(Modifier.size(17.dp))
                                 Text("+${reward.hints}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
                             }
                         }
