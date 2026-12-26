@@ -505,7 +505,7 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
                 val claimed = status.claimedDay == reward.day; val past = status.claimedDay?.let { reward.day < it } ?: (reward.day < status.nextDay); val current = !todayClaimed && reward.day == status.nextDay; val jackpot = reward.day == 7 || reward.day == 14 || reward.day == 21 || reward.day == 30
                 val bg = when { claimed -> CardB; current -> CardB; jackpot -> CardA; else -> Deep }
                 Column(Modifier.aspectRatio(.82f).clip(RoundedCornerShape(13.dp)).background(bg).border(if (current) 2.dp else 1.dp, if (current) Purple else Lilac.copy(if (jackpot) .24f else .08f), RoundedCornerShape(13.dp)).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("ДЕНЬ ${reward.day}", color = if (current || jackpot) Color(0xFFFFA8C8) else Color(0xFFAAA6C9), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("ДЕНЬ ${reward.day}", color = if (current || jackpot) Purple else TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     Column(
                         modifier = Modifier.padding(vertical = 3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
