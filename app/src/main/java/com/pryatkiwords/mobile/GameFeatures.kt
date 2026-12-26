@@ -496,15 +496,15 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
     val status = GameFeatures.dailyCalendarStatus(game); val todayClaimed = !status.canClaim
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         FeaturePageHeader("ЕЖЕДНЕВНЫЕ НАГРАДЫ", "Календарь на 30 дней", onBack)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF211B3C)).border(1.dp, Color(0xFFFFA8C8).copy(.35f), RoundedCornerShape(20.dp)).padding(14.dp)) {
-            Text("🔥 Серия: ${status.streak} ${when { status.streak % 10 == 1 && status.streak % 100 != 11 -> "день"; status.streak % 10 in 2..4 && status.streak % 100 !in 12..14 -> "дня"; else -> "дней" }}", color = Color(0xFFFFA8C8), fontWeight = FontWeight.Black, fontSize = 16.sp)
-            Text(if (todayClaimed) "Награда за сегодня уже получена" else "Заходи каждый день — награда растёт", color = Color(0xFFAAA6C9), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardA).border(1.dp, Lilac.copy(.35f), RoundedCornerShape(20.dp)).padding(14.dp)) {
+            Text("🔥 Серия: ${status.streak} ${when { status.streak % 10 == 1 && status.streak % 100 != 11 -> "день"; status.streak % 10 in 2..4 && status.streak % 100 !in 12..14 -> "дня"; else -> "дней" }}", color = Purple, fontWeight = FontWeight.Black, fontSize = 16.sp)
+            Text(if (todayClaimed) "Награда за сегодня уже получена" else "Заходи каждый день — награда растёт", color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
         LazyVerticalGrid(columns = GridCells.Fixed(5), modifier = Modifier.weight(1f).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
             items(GameFeatures.dailyRewards) { reward ->
                 val claimed = status.claimedDay == reward.day; val past = status.claimedDay?.let { reward.day < it } ?: (reward.day < status.nextDay); val current = !todayClaimed && reward.day == status.nextDay; val jackpot = reward.day == 7 || reward.day == 14 || reward.day == 21 || reward.day == 30
-                val bg = when { claimed -> Color(0xFF3B2947); current -> Color(0xFF59324F); jackpot -> Color(0xFF342A4D); else -> Color(0xFF19172B) }
-                Column(Modifier.aspectRatio(.82f).clip(RoundedCornerShape(13.dp)).background(bg).border(if (current) 2.dp else 1.dp, if (current) Color(0xFFFF8FB8) else Color.White.copy(if (jackpot) .2f else .06f), RoundedCornerShape(13.dp)).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                val bg = when { claimed -> CardB; current -> CardB; jackpot -> CardA; else -> Deep }
+                Column(Modifier.aspectRatio(.82f).clip(RoundedCornerShape(13.dp)).background(bg).border(if (current) 2.dp else 1.dp, if (current) Purple else Lilac.copy(if (jackpot) .24f else .08f), RoundedCornerShape(13.dp)).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("ДЕНЬ ${reward.day}", color = if (current || jackpot) Color(0xFFFFA8C8) else Color(0xFFAAA6C9), fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     Column(
                         modifier = Modifier.padding(vertical = 3.dp),
@@ -524,11 +524,11 @@ fun DailyCalendarScreen(game: GameState, onUpdate: (GameState) -> Unit, notify: 
                             }
                         }
                     }
-                    if (past && !claimed) Text("✓", color = Color(0xFF63E4A5), fontSize = 8.sp)
+                    if (past && !claimed) Text("✓", color = Aqua, fontSize = 8.sp)
                 }
             }
         }
-        Button(onClick = { val (updated, message) = GameFeatures.claimDaily(game); onUpdate(updated); notify(message) }, enabled = status.canClaim, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6FA5), disabledContainerColor = Color(0xFF493044))) { Text(if (todayClaimed) "УЖЕ ПОЛУЧЕНО СЕГОДНЯ" else "ЗАБРАТЬ НАГРАДУ", fontWeight = FontWeight.Black) }
+        Button(onClick = { val (updated, message) = GameFeatures.claimDaily(game); onUpdate(updated); notify(message) }, enabled = status.canClaim, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple, disabledContainerColor = CardB)) { Text(if (todayClaimed) "УЖЕ ПОЛУЧЕНО СЕГОДНЯ" else "ЗАБРАТЬ НАГРАДУ", fontWeight = FontWeight.Black) }
     }
 }
 @Composable
