@@ -442,7 +442,7 @@ object GameFeatures {
 @Composable
 private fun FeaturePageHeader(title: String, subtitle: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("‹", color = Color(0xFFFFA8C8), fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
+        Text("‹", color = Purple, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Text(subtitle, color = Color(0xFFAAA6C9), fontSize = 10.sp)
