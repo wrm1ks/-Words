@@ -203,7 +203,7 @@ object GameEngine {
         var bonusCoins = 0
         var petBonusCoins = 0
         when (chest.kind) {
-            "gold" -> { coins = kotlin.random.Random.nextInt(100, 201); hints = kotlin.random.Random.nextInt(1, 3); message = "Золотой сундук: +$coins монет и +$hints подсказки" }
+            "gold" -> { coins = kotlin.random.Random.nextInt(50, 101); hints = 0; message = "Золотой сундук: +$coins монет" }
             "secret" -> {
                 coins = kotlin.random.Random.nextInt(350, 601); hints = 0
                 val frame = catalog.frames.firstOrNull { !it.shopOnly && it.id !in state.ownedFrames }
@@ -215,7 +215,7 @@ object GameEngine {
                     else { petBonusCoins = 100; message += " · +100 монет за повторную находку" }
                 }
             }
-            else -> { coins = kotlin.random.Random.nextInt(35, 81); hints = if (kotlin.random.Random.nextFloat() < .35f) 1 else 0; message = "Сундук: +$coins монет" + if (hints > 0) " и +1 подсказка" else "" }
+            else -> { coins = kotlin.random.Random.nextInt(25, 51); hints = 1; message = "Сундук: +$coins монет и +1 подсказка" }
         }
         val total = coins + bonusCoins + petBonusCoins
         next = next.copy(coins = next.coins + total, hints = next.hints + hints, totalCoinsEarned = next.totalCoinsEarned + total)
