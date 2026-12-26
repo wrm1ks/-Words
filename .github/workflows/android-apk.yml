@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - native/android-compose
+      - feature/native-themes-almost-correct
     paths:
       - "app/**"
       - "*.gradle.kts"
