@@ -61,18 +61,49 @@ import kotlin.math.sin
 
 private enum class Screen { HOME, PLAY, COLLECTION, SHOP, WINTER_SHOP, NEW_YEAR_EVENT, PROFILE, ACHIEVEMENTS, CHESTS, FEATURES, ROULETTE, WORLDS, WORD_BOOK, DAILY_CALENDAR }
 
+private data class UiTheme(val id: String, val name: String, val bg: Color, val deep: Color, val card: Color, val cardAlt: Color, val accent: Color, val soft: Color, val secondary: Color, val muted: Color)
+private object UiThemes {
+    val all = listOf(
+        UiTheme("default","Фиолетовая",Color(0xFF17143B),Color(0xFF080714),Color(0xFF1A1836),Color(0xFF24204A),Color(0xFF9A7BFF),Color(0xFFC9B9FF),Color(0xFF63E4E8),Color(0xFFAAA6C9)),
+        UiTheme("colosseum","Колизей",Color(0xFF50331F),Color(0xFF160D08),Color(0xFF352116),Color(0xFF523522),Color(0xFFE8B87A),Color(0xFFFFD7A6),Color(0xFFD99A68),Color(0xFFC6A98D)),
+        UiTheme("greatwall","Великая стена",Color(0xFF581D17),Color(0xFF170705),Color(0xFF35120F),Color(0xFF4A1D18),Color(0xFFFF987B),Color(0xFFFFC0A8),Color(0xFFE6A06C),Color(0xFFC99B91)),
+        UiTheme("petra","Петра",Color(0xFF512536),Color(0xFF160912),Color(0xFF351827),Color(0xFF4A2438),Color(0xFFFF91B2),Color(0xFFFFC0D2),Color(0xFFE7A0B4),Color(0xFFC8A0AE)),
+        UiTheme("machu","Мачу-Пикчу",Color(0xFF174334),Color(0xFF06140E),Color(0xFF123326),Color(0xFF1D4B38),Color(0xFF72D7A4),Color(0xFFB5F1CF),Color(0xFF80D7C0),Color(0xFFA0C7B0)),
+        UiTheme("chichen","Чичен-Ица",Color(0xFF414B1C),Color(0xFF111306),Color(0xFF2B3215),Color(0xFF414A20),Color(0xFFC9E879),Color(0xFFE8F6B1),Color(0xFFB7CF75),Color(0xFFB7C09A)),
+        UiTheme("taj","Тадж-Махал",Color(0xFF30366C),Color(0xFF090B1D),Color(0xFF20264D),Color(0xFF303A70),Color(0xFFA9B8FF),Color(0xFFD3DCFF),Color(0xFF83D8E9),Color(0xFFAAB3D4)),
+        UiTheme("christ","Христос-Искупитель",Color(0xFF17446D),Color(0xFF061322),Color(0xFF123252),Color(0xFF1B4770),Color(0xFF78C8FF),Color(0xFFB9E4FF),Color(0xFF71E0D0),Color(0xFFA1BBD0)),
+        UiTheme("savanna","Саванна",Color(0xFF65401C),Color(0xFF1A1006),Color(0xFF422B15),Color(0xFF60401F),Color(0xFFFFC45E),Color(0xFFFFE0A1),Color(0xFFE6A45C),Color(0xFFC7AE88)),
+        UiTheme("night","Ночь",Color(0xFF18244F),Color(0xFF050817),Color(0xFF111A39),Color(0xFF202D59),Color(0xFFA8C8FF),Color(0xFFD7E5FF),Color(0xFF8BD7F2),Color(0xFFA7B4D1)),
+        UiTheme("jungle","Джунгли",Color(0xFF164323),Color(0xFF061408),Color(0xFF12321A),Color(0xFF1D4A26),Color(0xFF9BE879),Color(0xFFD1F7B5),Color(0xFF69D8A5),Color(0xFFA7C6A0)),
+        UiTheme("desert","Пустыня",Color(0xFF66501F),Color(0xFF1B1407),Color(0xFF443516),Color(0xFF604A20),Color(0xFFFFD98A),Color(0xFFFFEBC0),Color(0xFFE9B56D),Color(0xFFC8B891)),
+        UiTheme("space","Космос",Color(0xFF29165B),Color(0xFF070318),Color(0xFF1B103F),Color(0xFF302064),Color(0xFFB99AFF),Color(0xFFE1D0FF),Color(0xFF76DFFF),Color(0xFFB4A6D0)),
+        UiTheme("ocean","Океан",Color(0xFF0A4268),Color(0xFF03121D),Color(0xFF0B2F4A),Color(0xFF124A6D),Color(0xFF72D9FF),Color(0xFFC2F0FF),Color(0xFF6CE7D8),Color(0xFF9BBFCB)),
+        UiTheme("autumn","Осень",Color(0xFF60300F),Color(0xFF190B04),Color(0xFF3D1D0B),Color(0xFF5A2D12),Color(0xFFFFA45F),Color(0xFFFFD0A8),Color(0xFFE5C06A),Color(0xFFC7A58B)),
+        UiTheme("volcano","Вулкан",Color(0xFF54180B),Color(0xFF170502),Color(0xFF361008),Color(0xFF571B0D),Color(0xFFFF7845),Color(0xFFFFB39A),Color(0xFFFFC45E),Color(0xFFC99A88)),
+        UiTheme("aurora","Сияние",Color(0xFF104235),Color(0xFF03130F),Color(0xFF0D3028),Color(0xFF155044),Color(0xFF7AFFC8),Color(0xFFC0FFE5),Color(0xFF79DFFF),Color(0xFF9FC7B9)),
+        UiTheme("rainbow","Радуга",Color(0xFF35245D),Color(0xFF0D0719),Color(0xFF24183F),Color(0xFF3D2B66),Color(0xFFFFA8D9),Color(0xFFFFD1ED),Color(0xFF78E4F0),Color(0xFFC0AED2)),
+        UiTheme("pyramids","Пирамиды",Color(0xFF6A5124),Color(0xFF1B1306),Color(0xFF453517),Color(0xFF624A20),Color(0xFFFFD88A),Color(0xFFFFEBC0),Color(0xFFE6B96C),Color(0xFFC8B891)),
+        UiTheme("eiffel","Эйфелева башня",Color(0xFF382653),Color(0xFF0D0716),Color(0xFF241A3A),Color(0xFF3B2A5D),Color(0xFFC9A8FF),Color(0xFFE8D9FF),Color(0xFF83D8E9),Color(0xFFB8A9CC)),
+        UiTheme("liberty","Статуя Свободы",Color(0xFF164452),Color(0xFF041319),Color(0xFF10323D),Color(0xFF1B4D5A),Color(0xFF78D8E8),Color(0xFFC3F5F5),Color(0xFF83D6FF),Color(0xFFA4C4C9)),
+        UiTheme("bigben","Биг-Бен",Color(0xFF4C263A),Color(0xFF140710),Color(0xFF321A29),Color(0xFF512A40),Color(0xFFE8A8C8),Color(0xFFFFD6E8),Color(0xFFA8C8FF),Color(0xFFC5A8B9)),
+        UiTheme("windmill","Мельница",Color(0xFF514329),Color(0xFF151108),Color(0xFF372D1B),Color(0xFF55462A),Color(0xFFE8D88A),Color(0xFFFFF0B8),Color(0xFF9BD8C0),Color(0xFFC3B99A)),
+        UiTheme("lighthouse","Маяк",Color(0xFF18375F),Color(0xFF050F1D),Color(0xFF122A49),Color(0xFF1B426B),Color(0xFFA8D8FF),Color(0xFFD9F0FF),Color(0xFFFFD477),Color(0xFFA9BED0))
+    )
+    fun get(id: String) = all.firstOrNull { it.id == id } ?: all.first()
+}
+private var activeUiTheme: UiTheme = UiThemes.get("default")
 private var girlyThemeActive = false
 private var garlandThemeActive = false
-private val Void: Color get() = if (girlyThemeActive) Color(0xFF1A0914) else Color(0xFF080714)
-private val Deep: Color get() = if (girlyThemeActive) Color(0xFF2A1020) else Color(0xFF111027)
-private val CardA: Color get() = if (girlyThemeActive) Color(0xFF3B1A2D) else Color(0xFF1A1836)
-private val CardB: Color get() = if (girlyThemeActive) Color(0xFF54233F) else Color(0xFF24204A)
-private val Purple: Color get() = if (girlyThemeActive) Color(0xFFFF5B9B) else Color(0xFF9A7BFF)
-private val Lilac: Color get() = if (girlyThemeActive) Color(0xFFFFB6D0) else Color(0xFFC9B9FF)
-private val Aqua: Color get() = if (girlyThemeActive) Color(0xFFFFDCE9) else Color(0xFF63E4E8)
+private val Void: Color get() = if (girlyThemeActive) Color(0xFF1A0914) else activeUiTheme.deep
+private val Deep: Color get() = if (girlyThemeActive) Color(0xFF2A1020) else activeUiTheme.bg
+private val CardA: Color get() = if (girlyThemeActive) Color(0xFF3B1A2D) else activeUiTheme.card
+private val CardB: Color get() = if (girlyThemeActive) Color(0xFF54233F) else activeUiTheme.cardAlt
+private val Purple: Color get() = if (girlyThemeActive) Color(0xFFFF5B9B) else activeUiTheme.accent
+private val Lilac: Color get() = if (girlyThemeActive) Color(0xFFFFB6D0) else activeUiTheme.soft
+private val Aqua: Color get() = if (girlyThemeActive) Color(0xFFFFDCE9) else activeUiTheme.secondary
 private val Gold = Color(0xFFFFD477)
-private val TextMuted: Color get() = if (girlyThemeActive) Color(0xFFD9A9BC) else Color(0xFFAAA6C9)
-private val Pink = Color(0xFFFF83C5)
+private val TextMuted: Color get() = if (girlyThemeActive) Color(0xFFD9A9BC) else activeUiTheme.muted
+private val Pink: Color get() = if (girlyThemeActive) Color(0xFFFF83C5) else activeUiTheme.accent
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -135,12 +166,13 @@ private fun WordsApp(catalog: GameCatalog) {
             .onFailure { toast = "Не удалось открыть файл" }
     }
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
+    activeUiTheme = UiThemes.get(game.uiThemeId)
     val girly = GameFeatures.girlyEnabled(game)
     girlyThemeActive = girly
     garlandThemeActive = GameFeatures.garlandThemeEnabled(game)
     val appPrimary = if (girly) Color(0xFFFF6FA5) else Purple
     val appSecondary = if (girly) Color(0xFFFFA8C8) else Aqua
-    val appBackground = if (girly) listOf(Color(0xFF35152B), Color(0xFF170A18), Color(0xFF260F25)) else listOf(Color(0xFF17143B), Void, Color(0xFF091D2A))
+    val appBackground = if (girly) listOf(Color(0xFF35152B), Color(0xFF170A18), Color(0xFF260F25)) else listOf(activeUiTheme.bg, Void, activeUiTheme.deep)
     MaterialTheme(colorScheme = darkColorScheme(primary = appPrimary, secondary = appSecondary, background = Void, surface = if (girly) Color(0xFF2A1428) else CardA, onSurface = Color.White)) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(appBackground))) {
             Column(Modifier.fillMaxSize()) {
@@ -336,6 +368,45 @@ private fun HomeScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
 }
 
 @Composable
+private fun LevelThemeBackdrop(modifier: Modifier = Modifier, levelIndex: Int, golden: Boolean, secret: Boolean) {
+    val theme = UiThemes.all[(levelIndex.coerceAtLeast(0) + if (golden) 7 else if (secret) 13 else 0) % UiThemes.all.size]
+    Canvas(modifier) {
+        drawRect(Brush.verticalGradient(listOf(theme.bg.copy(alpha = .92f), theme.deep.copy(alpha = .97f), Color.Black.copy(alpha = .98f))))
+        val horizon = size.height * .72f
+        val glow = theme.accent.copy(alpha = .12f)
+        drawCircle(glow, radius = size.minDimension * .34f, center = Offset(size.width * .78f, size.height * .22f))
+        val silhouette = Path().apply {
+            moveTo(0f, horizon)
+            when (levelIndex % 8) {
+                0 -> { lineTo(size.width*.12f,horizon*.65f); lineTo(size.width*.22f,horizon*.82f); lineTo(size.width*.38f,horizon*.48f); lineTo(size.width*.52f,horizon*.78f); lineTo(size.width*.72f,horizon*.58f); lineTo(size.width,horizon*.82f) }
+                1 -> { lineTo(size.width*.12f,horizon*.72f); lineTo(size.width*.2f,horizon*.3f); lineTo(size.width*.28f,horizon*.72f); lineTo(size.width*.48f,horizon*.52f); lineTo(size.width*.65f,horizon*.75f); lineTo(size.width*.82f,horizon*.4f); lineTo(size.width,horizon*.7f) }
+                2 -> { lineTo(size.width*.15f,horizon*.85f); lineTo(size.width*.25f,horizon*.4f); lineTo(size.width*.35f,horizon*.85f); lineTo(size.width*.55f,horizon*.5f); lineTo(size.width*.75f,horizon*.85f); lineTo(size.width*.88f,horizon*.55f) }
+                3 -> { lineTo(size.width*.1f,horizon*.6f); lineTo(size.width*.2f,horizon*.52f); lineTo(size.width*.28f,horizon*.66f); lineTo(size.width*.4f,horizon*.45f); lineTo(size.width*.54f,horizon*.68f); lineTo(size.width*.7f,horizon*.5f); lineTo(size.width,horizon*.7f) }
+                4 -> { lineTo(size.width*.08f,horizon*.7f); lineTo(size.width*.18f,horizon*.4f); lineTo(size.width*.28f,horizon*.7f); lineTo(size.width*.4f,horizon*.35f); lineTo(size.width*.52f,horizon*.7f); lineTo(size.width*.7f,horizon*.42f); lineTo(size.width*.84f,horizon*.7f) }
+                5 -> { lineTo(size.width*.12f,horizon*.78f); lineTo(size.width*.25f,horizon*.5f); lineTo(size.width*.4f,horizon*.78f); lineTo(size.width*.55f,horizon*.42f); lineTo(size.width*.72f,horizon*.78f); lineTo(size.width*.9f,horizon*.52f) }
+                6 -> { lineTo(size.width*.1f,horizon*.68f); lineTo(size.width*.18f,horizon*.58f); lineTo(size.width*.3f,horizon*.68f); lineTo(size.width*.42f,horizon*.5f); lineTo(size.width*.58f,horizon*.68f); lineTo(size.width*.76f,horizon*.48f); lineTo(size.width,horizon*.68f) }
+                else -> { lineTo(size.width*.12f,horizon*.76f); lineTo(size.width*.28f,horizon*.38f); lineTo(size.width*.44f,horizon*.76f); lineTo(size.width*.6f,horizon*.44f); lineTo(size.width*.78f,horizon*.76f); lineTo(size.width*.9f,horizon*.55f) }
+            }
+            lineTo(size.width, size.height); lineTo(0f, size.height); close()
+        }
+        drawPath(silhouette, Brush.verticalGradient(listOf(theme.accent.copy(alpha = .24f), theme.deep.copy(alpha = .72f)), startY = horizon * .35f, endY = size.height))
+        // Fine skyline details make each level's scene feel layered rather than a flat gradient.
+        for (i in 0..11) {
+            val x = size.width * (i / 11f)
+            val h = size.height * (.035f + ((i * 17 + levelIndex * 7) % 9) * .012f)
+            drawLine(theme.soft.copy(alpha = .12f), Offset(x, horizon - h), Offset(x, horizon), strokeWidth = 1.dp.toPx())
+        }
+        if (levelIndex % 3 == 0 || secret) {
+            for (i in 0..17) {
+                val x = size.width * ((i * 37 % 97) / 97f)
+                val y = size.height * ((i * 19 % 53) / 100f)
+                drawCircle(theme.soft.copy(alpha = .28f), radius = (i % 3 + 1).dp.toPx(), center = Offset(x,y))
+            }
+        }
+    }
+}
+
+@Composable
 private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameState) -> Unit, notify: (String) -> Unit, onBack: () -> Unit) {
     val level = GameEngineAdvanced.currentLevel(catalog, game) ?: return
     val crossword = remember(game.levelIndex, level.words) { CrosswordBuilder.build(level.words) }
@@ -380,6 +451,7 @@ private fun PlayScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSta
     }
 
     Box(Modifier.fillMaxSize()) {
+    LevelThemeBackdrop(Modifier.matchParentSize(), game.levelIndex, game.isGoldenLevel, game.isSecretLevel)
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = Lilac, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack))
@@ -1192,6 +1264,38 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
             }
         }
         item { Eyebrow("ОФОРМЛЕНИЕ ПРОФИЛЯ И ИГРЫ") }
+        item { Eyebrow("ЦВЕТОВАЯ ТЕМА") }
+        item {
+            GlassCard {
+                Text("Выбери оформление всего приложения. Фиолетовая — стандартная тема.", color = TextMuted, fontSize = 10.sp)
+                UiThemes.all.chunked(2).forEach { rowThemes ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowThemes.forEach { theme ->
+                            val active = game.uiThemeId == theme.id
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
+                                    .background(Brush.linearGradient(listOf(theme.card, theme.bg)))
+                                    .border(if (active) 2.dp else 1.dp, if (active) theme.accent else Color.White.copy(.12f), RoundedCornerShape(13.dp))
+                                    .clickable { onUpdate(game.copy(uiThemeId = theme.id)) }
+                                    .padding(9.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf(theme.accent, theme.soft, theme.secondary, theme.bg).forEach { swatch ->
+                                        Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(5.dp)).background(swatch))
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(theme.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    if (active) Text("✓", color = theme.accent, fontWeight = FontWeight.Black)
+                                }
+                            }
+                        }
+                        if (rowThemes.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
         item {
             GlassCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

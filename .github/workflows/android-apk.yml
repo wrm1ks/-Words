@@ -2,9 +2,13 @@ name: Build Signed Native Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - native/android-compose
   push:
     branches:
       - native/android-compose
+      - feature/native-themes-almost-correct
     paths:
       - "app/**"
       - "*.gradle.kts"

@@ -68,7 +68,8 @@ data class GameState(
     val lastDailyClaim: Long = 0L, val dailyStreak: Int = 0, val totalDailyClaims: Int = 0,
     val completedLevelIds: Set<String> = emptySet(), val bookFoundWords: Set<String> = emptySet(),
     val worldQuestsClaimed: Set<String> = emptySet(), val petsCollectionRewardClaimed: Boolean = false, val framesCollectionRewardClaimed: Boolean = false,
-    val savedMainJson: String = "", val featureStateJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false
+    val savedMainJson: String = "", val featureStateJson: String = "", val soundEnabled: Boolean = true, val vibrationEnabled: Boolean = true, val tutorialSeen: Boolean = false,
+    val uiThemeId: String = "default"
 ) {
     // XP cost grows by 25 for every new level. Existing lifetime XP is preserved.
     private fun levelProgress(): Triple<Int, Int, Int> {
@@ -158,7 +159,16 @@ object GameEngine {
                 val rewarded = applyAchievementRewards(catalog, state, next)
                 TurnResult(rewarded, if (golden) "golden" else "bonus", if (golden) "Золотое слово! +$coins монет" else "Бонусное слово! +$coins монет", coins)
             }
-            else -> TurnResult(state, "error", "Такого слова нет в задании")
+            else -> {
+                val available = (level.words + level.bonus).distinct()
+                val longer = available.any { candidate -> candidate != word && candidate.startsWith(word) && candidate !in state.found && candidate !in state.foundBonus }
+                val shorter = available.any { candidate -> candidate != word && word.startsWith(candidate) && candidate !in state.found && candidate !in state.foundBonus }
+                when {
+                    longer -> TurnResult(state, "almost", "Хм, попробуй длиннее")
+                    shorter -> TurnResult(state, "almost", "Уже почти!")
+                    else -> TurnResult(state, "error", "Такого слова нет в задании")
+                }
+            }
         }
     }
 
@@ -328,7 +338,7 @@ object GameStorage {
         put("lastDailyClaim",s.lastDailyClaim); put("dailyStreak",s.dailyStreak); put("totalDailyClaims",s.totalDailyClaims)
         put("completedLevelIds",JSONArray(s.completedLevelIds)); put("bookFoundWords",JSONArray(s.bookFoundWords))
         put("worldQuestsClaimed",JSONArray(s.worldQuestsClaimed)); put("petsCollectionRewardClaimed",s.petsCollectionRewardClaimed); put("framesCollectionRewardClaimed",s.framesCollectionRewardClaimed)
-        put("savedMainJson",s.savedMainJson); put("featureStateJson",s.featureStateJson); put("soundEnabled",s.soundEnabled); put("vibrationEnabled",s.vibrationEnabled); put("tutorialSeen",s.tutorialSeen)
+        put("savedMainJson",s.savedMainJson); put("featureStateJson",s.featureStateJson); put("soundEnabled",s.soundEnabled); put("vibrationEnabled",s.vibrationEnabled); put("tutorialSeen",s.tutorialSeen); put("uiThemeId",s.uiThemeId)
     }
 
     private fun fromJson(o: JSONObject): GameState {
@@ -370,7 +380,8 @@ object GameStorage {
             lastDailyClaim=o.optLong("lastDailyClaim",0L), dailyStreak=o.optInt("dailyStreak",0).coerceAtLeast(0), totalDailyClaims=o.optInt("totalDailyClaims",0).coerceAtLeast(0),
             completedLevelIds=set("completedLevelIds"), bookFoundWords=set("bookFoundWords"), worldQuestsClaimed=set("worldQuestsClaimed"),
             petsCollectionRewardClaimed=o.optBoolean("petsCollectionRewardClaimed",false), framesCollectionRewardClaimed=o.optBoolean("framesCollectionRewardClaimed",false), savedMainJson=if (o.has("savedMainJson")) o.optString("savedMainJson","") else o.optJSONObject("_savedMain")?.toString().orEmpty(), featureStateJson=o.optString("featureStateJson",""),
-            soundEnabled=o.optBoolean("soundEnabled",true), vibrationEnabled=o.optBoolean("vibrationEnabled",true), tutorialSeen=o.optBoolean("tutorialSeen",false)
+            soundEnabled=o.optBoolean("soundEnabled",true), vibrationEnabled=o.optBoolean("vibrationEnabled",true), tutorialSeen=o.optBoolean("tutorialSeen",false),
+            uiThemeId=o.optString("uiThemeId","default").takeIf { it in setOf("default","colosseum","greatwall","petra","machu","chichen","taj","christ","savanna","night","jungle","desert","space","ocean","autumn","volcano","aurora","rainbow","pyramids","eiffel","liberty","bigben","windmill","lighthouse") } ?: "default"
         )
     }
 }
