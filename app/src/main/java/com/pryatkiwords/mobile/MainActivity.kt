@@ -1280,11 +1280,11 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                                     .padding(9.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    listOf(theme.accent, theme.soft, theme.secondary, theme.bg).forEach { swatch ->
-                                        Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(5.dp)).background(swatch))
-                                    }
-                                }
+                                Box(
+                                    Modifier.fillMaxWidth().height(22.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(theme.accent)
+                                )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(theme.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                     if (active) Text("✓", color = theme.accent, fontWeight = FontWeight.Black)
