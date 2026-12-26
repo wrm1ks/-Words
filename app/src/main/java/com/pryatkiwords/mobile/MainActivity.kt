@@ -1607,10 +1607,10 @@ private fun ChestScreen(catalog: GameCatalog, game: GameState, onUpdate: (GameSt
                             Text(if (secret) "Секретный сундук" else if (gold) "Золотой сундук" else "Сундук уровня", color = if (gold || secret) Gold else Color.White, fontWeight = FontWeight.Bold)
                             if (secret) Text("Редкие предметы и крупная награда", color = TextMuted, fontSize = 10.sp)
                             else Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (gold) Text("100–200 монет и", color = TextMuted, fontSize = 10.sp)
-                                else Text("35–80 монет • шанс на", color = TextMuted, fontSize = 10.sp)
+                                if (gold) Text("50–100 монет", color = TextMuted, fontSize = 10.sp)
+                                else Text("25–50 монет и", color = TextMuted, fontSize = 10.sp)
                                 HintIcon(Modifier.size(17.dp).padding(horizontal = 2.dp))
-                                Text(if (gold) "1–2" else "1", color = TextMuted, fontSize = 10.sp)
+                                if (!gold) { HintIcon(Modifier.size(17.dp).padding(horizontal = 2.dp)); Text("1", color = TextMuted, fontSize = 10.sp) }
                             }
                         }
                         Button(onClick = {
