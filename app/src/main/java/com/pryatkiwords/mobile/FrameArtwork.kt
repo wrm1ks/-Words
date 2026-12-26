@@ -113,8 +113,8 @@ fun FrameArtwork(
             val cy = h * .5f
             val colors = listOf(Color(0xFF53DDE0),Color(0xFFB58BFF),Color(0xFFFFD77A),Color(0xFF66E6B7))
             repeat(28) { i ->
-                val angle = i * (Math.PI * 2.0 / 28.0) + phase * .42
-                val travel = (phase + (i % 4) * .25f) % 1f
+                val angle = i * (Math.PI * 2.0 / 28.0) + phase * (Math.PI * 2.0)
+                val travel = .5f + .5f * kotlin.math.sin((phase * 6.28318f + (i % 4) * 1.5708f).toDouble()).toFloat()
                 val baseRadius = if(circular) w*.455f else w*.44f
                 val radius = baseRadius + travel * w*.18f
                 val dot = w * (.012f + (1f-travel)*.018f)
@@ -124,8 +124,8 @@ fun FrameArtwork(
                 drawCircle(color.copy(alpha=(1f-travel)*.95f),dot,center)
             }
             repeat(10) { i ->
-                val x = ((i*29f/10f) + phase * (if (i % 2 == 0) 18f else -12f) + 100f) % 100f
-                val y = ((i*43f/10f) + phase*(if(i%2==0) -22f else 16f) + 100f) % 100f
+                val x = i * 29f / 10f + 50f + 18f * kotlin.math.sin((phase * 6.28318f + i * .91f).toDouble()).toFloat()
+                val y = i * 43f / 10f + 50f + 22f * kotlin.math.cos((phase * 6.28318f + i * .73f).toDouble()).toFloat()
                 val r = w*(.012f+(i%3)*.004f)
                 val sparkle = if(i%3==0) Color(0xFFFFE6A1) else Color(0xFFD8FFFF)
                 drawCircle(sparkle.copy(alpha=.5f+.45f*kotlin.math.abs(kotlin.math.sin((phase*6.28318f+i).toDouble()).toFloat())),r,Offset(w*x/100f,h*y/100f))
@@ -159,8 +159,8 @@ fun FrameArtwork(
             if (animated) {
                 val count = if (frameId == "inferno") 12 else 8
                 repeat(count) { i ->
-                    val x = ((i * 37f / count) + phase * (if (i % 2 == 0) 24f else -18f) + 100f) % 100f
-                    val y = ((i * 61f / count) + phase * (if (i % 2 == 0) -28f else 20f) + 100f) % 100f
+                    val x = i * 37f / count + 50f + 24f * kotlin.math.sin((phase * 6.28318f + i * 1.17f).toDouble()).toFloat()
+                    val y = i * 61f / count + 50f + 28f * kotlin.math.cos((phase * 6.28318f + i * .89f).toDouble()).toFloat()
                     val particle = when(frameId) {
                         "inferno" -> Color(0xFFFF9A63)
                         "prism" -> listOf(Color(0xFF67E8F9),Color(0xFFF0ABFC),Color(0xFFC4B5FD))[i%3]
