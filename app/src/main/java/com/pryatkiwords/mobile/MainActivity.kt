@@ -1281,8 +1281,8 @@ private fun ProfileScreen(catalog: GameCatalog, game: GameState, onAchievements:
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Box(
-                                    Modifier.fillMaxWidth().height(22.dp)
-                                        .clip(RoundedCornerShape(7.dp))
+                                    Modifier.fillMaxWidth().height(18.dp)
+                                        .clip(RoundedCornerShape(5.dp))
                                         .background(theme.accent)
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
