@@ -95,14 +95,14 @@ private var activeUiTheme: UiTheme = UiThemes.get("default")
 private var girlyThemeActive = false
 private var garlandThemeActive = false
 private val Void: Color get() = if (girlyThemeActive) Color(0xFF1A0914) else activeUiTheme.deep
-private val Deep: Color get() = if (girlyThemeActive) Color(0xFF2A1020) else activeUiTheme.bg
-private val CardA: Color get() = if (girlyThemeActive) Color(0xFF3B1A2D) else activeUiTheme.card
-private val CardB: Color get() = if (girlyThemeActive) Color(0xFF54233F) else activeUiTheme.cardAlt
-private val Purple: Color get() = if (girlyThemeActive) Color(0xFFFF5B9B) else activeUiTheme.accent
-private val Lilac: Color get() = if (girlyThemeActive) Color(0xFFFFB6D0) else activeUiTheme.soft
-private val Aqua: Color get() = if (girlyThemeActive) Color(0xFFFFDCE9) else activeUiTheme.secondary
+internal val Deep: Color get() = if (girlyThemeActive) Color(0xFF2A1020) else activeUiTheme.bg
+internal val CardA: Color get() = if (girlyThemeActive) Color(0xFF3B1A2D) else activeUiTheme.card
+internal val CardB: Color get() = if (girlyThemeActive) Color(0xFF54233F) else activeUiTheme.cardAlt
+internal val Purple: Color get() = if (girlyThemeActive) Color(0xFFFF5B9B) else activeUiTheme.accent
+internal val Lilac: Color get() = if (girlyThemeActive) Color(0xFFFFB6D0) else activeUiTheme.soft
+internal val Aqua: Color get() = if (girlyThemeActive) Color(0xFFFFDCE9) else activeUiTheme.secondary
 private val Gold = Color(0xFFFFD477)
-private val TextMuted: Color get() = if (girlyThemeActive) Color(0xFFD9A9BC) else activeUiTheme.muted
+internal val TextMuted: Color get() = if (girlyThemeActive) Color(0xFFD9A9BC) else activeUiTheme.muted
 private val Pink: Color get() = if (girlyThemeActive) Color(0xFFFF83C5) else activeUiTheme.accent
 
 class MainActivity : ComponentActivity() {
